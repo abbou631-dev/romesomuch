@@ -11,6 +11,7 @@ import { STAFF_COOKIE, VIEW_COOKIE, staffSession } from "../../../server/session
 import { connections, refresh, tiktokAuthorizeUrl, tiktokExchange } from "../../../server/platforms.js";
 import { upload, download, removeFiles } from "../../../server/files.js";
 import { crmApi as toursApi } from "../../../server/tours.js";
+import { crmApi as botApi } from "../../../server/bot.js";
 
 const SESSION_DAYS = 30;
 
@@ -486,6 +487,8 @@ async function api(request, env, path, session) {
   // The Tour section (/crm/tour/): bookings and settings, owner only (the
   // team never gets here, see TEAM_CAN).
   if (table === "tours") return toursApi(request, env, path);
+  // Tour → Lead e Bot: the WhatsApp leads and the bot, owner only too.
+  if (table === "bot") return botApi(request, env, path);
   // Ids are numbers; TikTok's routes carry words (connect, callback).
   if (idText && !Number.isInteger(id) && table !== "tiktok") return json({ error: "Non trovato." }, 404);
 
