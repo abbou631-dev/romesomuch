@@ -33,10 +33,11 @@ npx wrangler pages secret put MANYCHAT_API_KEY --project-name romesomuch
 
 Settings → Fields → New field, tutti di tipo **Text**:
 
-- domande: `arrival_month`, `arrival_day`, `nights`, `party`, `interest`, `marketing_consent`, `source_post`
-- risposta del sito al lead: `tour_title`, `tour_url`, `tour_price`, `availability`
+Già creati (28 nov 2026):
+
+- domande: `arrival_month`, `arrival_day`, `nights`, `party`, `interest`, `marketing_consent`
 - risposta del bot: `bot_reply`, `bot_link`, `bot_link_title`, `bot_handoff`
-- sequenza (li scrive il sito prima di ogni messaggio): `rsm_tour`, `rsm_tour_url`, `rsm_tour_price`, `rsm_availability`, `rsm_days_to_arrival`
+- tour suggerito (li scrive il flusso Guida dalla risposta di `/api/bot/lead` e il sito prima di ogni messaggio della sequenza): `rsm_tour`, `rsm_tour_url`, `rsm_tour_price`, `rsm_availability`, `rsm_days_to_arrival`
 
 ## 3. Flusso Instagram: commento GUIDE
 
@@ -60,41 +61,24 @@ Il cliente scrive per primo su WhatsApp: la conversazione è gratuita per 24 ore
 7. **External Request** (Actions → External Request):
    - POST `https://romesomuch.com/api/bot/lead`
    - Header: `X-Bot-Key: <BOT_KEY>`, `Content-Type: application/json`
-   - Body (i valori tra graffe si inseriscono dal selettore dei campi):
-     ```json
-     {
-       "subscriber_id": "{{Contact Id}}",
-       "name": "{{First Name}}",
-       "phone": "{{Phone}}",
-       "email": "{{Email}}",
-       "language": "{{Language}}",
-       "arrival_month": "{{arrival_month}}",
-       "arrival_day": "{{arrival_day}}",
-       "nights": "{{nights}}",
-       "party": "{{party}}",
-       "interest": "{{interest}}",
-       "marketing_consent": "{{marketing_consent}}",
-       "source_post": "{{source_post}}"
-     }
-     ```
-   - Response mapping: `$.tour_title` → `tour_title`, `$.tour_url` → `tour_url`, `$.tour_price` → `tour_price`, `$.availability` → `availability`.
+   - Body: **+ Add Full Contact Data** (il sito legge da lì id, nome, telefono, email, lingua e i campi personalizzati).
+   - Response mapping: `$.tour_title` → `rsm_tour`, `$.tour_url` → `rsm_tour_url`, `$.tour_price` → `rsm_tour_price`, `$.availability` → `rsm_availability`.
 8. La guida: link a `https://romesomuch.com/…` (pagina della guida) + un vocale di Younes registrato una volta.
 9. Il suggerimento, con la finestra ancora aperta (gratis):
-   *"Our pick for your trip: {{tour_title}} ({{tour_price}}). Free on your dates: {{availability}}"* con bottone URL **[See & book]** → `{{tour_url}}`.
-   Condizione: se `availability` è vuoto, togli la riga "Free on your dates".
+   *"Our pick for your trip: {{rsm_tour}} ({{rsm_tour_price}}). Free on your dates: {{rsm_availability}}"* con bottone URL **[See & book]** → `{{rsm_tour_url}}`.
+   Condizione: se `rsm_availability` è vuoto, togli la riga "Free on your dates".
 
 ## 5. Risposte libere: il bot
 
-WhatsApp → Default Reply (si attiva quando il messaggio non corrisponde a nessuna parola chiave):
+Automazione **WhatsApp Default Reply** (si attiva quando il messaggio non corrisponde a nessuna parola chiave). Già costruita il 28 nov 2026; manca solo il valore dell'header `X-Bot-Key`, poi va accesa.
 
-1. External Request POST `https://romesomuch.com/api/bot/answer`, stessi header, body:
-   ```json
-   { "subscriber_id": "{{Contact Id}}", "text": "{{Last Text Input}}" }
-   ```
+1. Actions → External Request POST `https://romesomuch.com/api/bot/answer`, header `X-Bot-Key`, body **Full Contact Data** (il testo del cliente è `last_input_text`).
    Response mapping: `$.reply` → `bot_reply`, `$.link` → `bot_link`, `$.link_title` → `bot_link_title`, `$.handoff` → `bot_handoff`.
 2. Messaggio `{{bot_reply}}`.
-3. Condizione `bot_link` non vuoto → bottone URL **[See dates & book]** → `{{bot_link}}`.
-4. Condizione `bot_handoff` = `yes` → apri la conversazione in Live Chat (ti arriva anche un'email con il link WhatsApp del cliente).
+3. Condizione `bot_link` contiene `http` → messaggio `{{bot_link_title}}` con bottone URL **[See dates & book]** → `{{bot_link}}`.
+4. Condizione `bot_handoff` è `yes` → Mark conversation as Open (Live Chat; ti arriva anche un'email con il link WhatsApp del cliente).
+
+Senza chiave gli endpoint rispondono 401 con i campi vuoti, così il "Test Request" di ManyChat mostra comunque la forma della risposta.
 
 Se il cliente scrive STOP il sito lo toglie dalla sequenza e risponde da solo.
 Il bot risponde in circa 3–6 secondi; ManyChat ne aspetta 10. Se Claude non
@@ -127,10 +111,9 @@ appena preso la guida) non riceve niente dalla sequenza.
 
 ## 7. Meta, una volta sola
 
-1. Numero dedicato (SIM nuova) — non il numero personale.
-2. Meta Business Suite → verifica dell'azienda (P.IVA, documenti).
-3. ManyChat → Settings → WhatsApp → collega il numero, nome visualizzato "RomeSoMuch".
-4. Template della tabella sopra: ManyChat → Settings → WhatsApp → Message Templates, categoria Marketing, ~1 giorno per l'approvazione.
+Fatto: il numero +1 464 444 5099 ("Romesomuch") è già collegato a ManyChat, azienda verificata, 2000 conversazioni avviate da noi ogni 24 ore. Il saldo WhatsApp del wallet ManyChat va ricaricato prima di mandare template.
+
+1. Template della tabella sopra: ManyChat → Settings → WhatsApp → Message Templates, categoria Marketing, ~1 giorno per l'approvazione.
 
 ## Costi
 
