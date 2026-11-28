@@ -1,5 +1,6 @@
-// Three schedules: every night, fresh metrics for every video; every morning,
-// the day-before emails of tour bookings; on the 1st, the
+// Four schedules: every night, fresh metrics for every video; every morning,
+// the day-before emails of tour bookings; every afternoon, the WhatsApp
+// sequence; on the 1st, the
 // reminder "last month's reports are ready, check them and press Manda" (it
 // only reminds; the recaps themselves leave from the CRM).
 
@@ -34,13 +35,30 @@ async function tourReminders(env) {
   console.log("tour reminders", response.status, await response.text());
 }
 
+// Every afternoon in Rome (16:00 UTC: 17/18 in Rome, morning in New York and
+// California): the WhatsApp messages due today to the followers coming to
+// Rome (server/bot.js), a batch per call until none is left.
+async function whatsappSequence(env) {
+  for (let round = 0; round < 20; round++) {
+    const response = await fetch(`${env.SITE}/api/bot/sequence`, {
+      method: "POST",
+      headers: { "X-Cron-Key": env.CRON_KEY, Origin: env.SITE },
+    });
+    const text = await response.text();
+    console.log("whatsapp sequence", response.status, text.slice(0, 500));
+    if (!response.ok || !JSON.parse(text).more) break;
+  }
+}
+
 const DAILY = "0 3 * * *";
 const MORNING = "0 8 * * *";
+const AFTERNOON = "0 16 * * *";
 
 export default {
   async scheduled(event, env) {
     if (event.cron === DAILY) return refreshMetrics(env);
     if (event.cron === MORNING) return tourReminders(env);
+    if (event.cron === AFTERNOON) return whatsappSequence(env);
     const now = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(event.scheduledTime).slice(0, 7);
     const [y, m] = now.split("-").map(Number);
     const period = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);

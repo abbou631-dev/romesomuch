@@ -59,7 +59,7 @@ const guestsText = (n) => `${n} ${n === 1 ? "guest" : "guests"}`;
 
 // ---- tours ------------------------------------------------------------------------
 
-const parseTour = (row) => row && {
+export const parseTour = (row) => row && {
   ...row, times: JSON.parse(row.times), price_tiers: row.price_tiers ? JSON.parse(row.price_tiers) : null, extras: parseExtras(row.extras),
   deposit_tiers: row.deposit_tiers ? JSON.parse(row.deposit_tiers) : null,
 };
@@ -67,7 +67,7 @@ const parseTour = (row) => row && {
 // tour, and the ones chosen on a booking.
 export const parseExtras = (raw) => (raw ? JSON.parse(raw) : []);
 const extrasCents = (list) => list.reduce((sum, x) => sum + x.price_cents, 0);
-const getTour = async (env, slug) =>
+export const getTour = async (env, slug) =>
   parseTour(await env.CRM_DB.prepare("SELECT * FROM tours WHERE slug = ?").bind(String(slug ?? "")).first());
 
 // A private group priced by size (price_tiers) pays the price for its number
@@ -104,23 +104,53 @@ const publicTour = (t) => ({
   extras: t.extras.map((x) => ({ name: x.name, price: x.price_cents })),
 });
 // Most guests the "from" price covers (2 for €485 when one and two pay the same).
-const fromGuests = (t) => (t.price_tiers
+export const fromGuests = (t) => (t.price_tiers
   ? Math.max(...Object.entries(t.price_tiers).filter(([, c]) => c === t.price_cents).map(([n]) => Number(n)), 1)
   : null);
 
 // Open start times of one month: { "2026-11-21": [{ time, left }] }. A day is
 // listed only if it runs and still has a time that can be sold.
-async function availability(env, tour, month) {
-  const now = Date.now();
-  const [y, m] = month.split("-").map(Number);
-  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+export async function availability(env, tour, month) {
   const [{ results: used }, { results: closed }] = await env.CRM_DB.batch([
     env.CRM_DB.prepare(`SELECT date, time, ${usedSql(tour)} AS n FROM tour_bookings WHERE slug = ? AND date LIKE ? AND ${HOLD} GROUP BY date, time`)
       .bind(tour.slug, `${month}-%`),
     env.CRM_DB.prepare("SELECT date FROM tour_closures WHERE slug = ? AND date LIKE ?").bind(tour.slug, `${month}-%`),
   ]);
+  return openSlots(tour, month, used, closed.map((r) => r.date));
+}
+
+// The same for several experiences and days at once, in two queries (the
+// WhatsApp bot looks at the whole catalogue for a customer's stay):
+// { slug: { date: [{ time, left }] } } for the dates from..to.
+export async function availabilityAll(env, tours, from, to) {
+  const [{ results: used }, { results: closed }] = await env.CRM_DB.batch([
+    env.CRM_DB.prepare(`SELECT slug, date, time, count(*) AS bookings, coalesce(sum(guests), 0) AS guests FROM tour_bookings
+      WHERE date BETWEEN ? AND ? AND ${HOLD} GROUP BY slug, date, time`).bind(from, to),
+    env.CRM_DB.prepare("SELECT slug, date FROM tour_closures WHERE date BETWEEN ? AND ?").bind(from, to),
+  ]);
+  const months = [];
+  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = addDays(`${m}-28`, 7).slice(0, 7)) months.push(m);
+  const out = {};
+  for (const tour of tours) {
+    const mine = used.filter((r) => r.slug === tour.slug).map((r) => ({ ...r, n: tour.unit === "group" ? r.bookings : r.guests }));
+    const shut = closed.filter((r) => r.slug === tour.slug).map((r) => r.date);
+    out[tour.slug] = {};
+    for (const month of months) {
+      for (const [date, times] of Object.entries(openSlots(tour, month, mine, shut))) {
+        if (date >= from && date <= to) out[tour.slug][date] = times;
+      }
+    }
+  }
+  return out;
+}
+
+// `used`: seats taken per date and time ({ date, time, n }); `closed`: dates.
+function openSlots(tour, month, used, closed) {
+  const now = Date.now();
+  const [y, m] = month.split("-").map(Number);
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const taken = new Map(used.map((r) => [`${r.date} ${r.time}`, r.n]));
-  const shut = new Set(closed.map((r) => r.date));
+  const shut = new Set(closed);
   const out = {};
   for (let d = 1; d <= days; d++) {
     const date = `${month}-${String(d).padStart(2, "0")}`;

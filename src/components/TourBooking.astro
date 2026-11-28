@@ -76,6 +76,7 @@ const { slug, title, maxGuests = null } = Astro.props;
           <option value="instagram">Instagram</option>
           <option value="tiktok">TikTok</option>
           <option value="facebook">Facebook</option>
+          <option value="whatsapp">WhatsApp</option>
           <option value="online">Online (Google, other sites)</option>
           <option value="other">Other</option>
         </select>
@@ -166,6 +167,9 @@ const { slug, title, maxGuests = null } = Astro.props;
     const field = (s: string) => $<HTMLInputElement>(s);
     const [name, mail, tel, cc, note, terms, src, promoIn, part, pref] = ["[data-name]", "[data-mail]", "[data-tel]", "[data-cc]", "[data-note]", "[data-terms]", "[data-src]", "[data-promo]", "[data-part]", "[data-pref]"].map(field);
 
+    // Arriving from a link the WhatsApp bot sent (?utm_source=whatsapp): the
+    // source is already known.
+    if (new URLSearchParams(location.search).get("utm_source") === "whatsapp") src.value = "whatsapp";
     const pad = (n: number) => String(n).padStart(2, "0");
     const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     const ym = (d: Date) => iso(d).slice(0, 7);

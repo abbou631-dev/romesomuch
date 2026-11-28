@@ -7,6 +7,7 @@
 import { type Field, type Row, apiFor, say, form, esc, eur, day, today, head, kpi, table, stackTables, badge } from "./ui";
 import { SOURCES } from "../../../server/tour-sources.js";
 import { cancelPolicy, refundShare } from "../../../server/tour-policy.js";
+import { leadsView, botView, bindBot, loadLeadsForTest } from "./bot";
 
 const api = apiFor("/api/crm", "/crm/login/");
 const view = document.getElementById("view")!;
@@ -531,6 +532,8 @@ async function render() {
     a.classList.toggle("on", a.getAttribute("href")!.replace(/^#\/?/, "") === route));
   try {
     if (route === "golfcart") { golfcartView(); return; }
+    if (route === "lead") { await leadsView(view); stackTables(view); return; }
+    if (route === "bot") { await loadLeadsForTest(); await botView(view); stackTables(view); return; }
     [tours, sum] = await Promise.all([api<Row[]>("tours/catalog"), api<Row>("tours/summary")]);
     if (route === "sconti") { await promosView(); stackTables(view); return; }
     if (route === "gift") { await giftsView(); stackTables(view); return; }
@@ -649,6 +652,7 @@ view.addEventListener("change", (event) => {
 });
 
 export function start() {
+  bindBot(view, render);
   addEventListener("hashchange", render);
   render();
 }

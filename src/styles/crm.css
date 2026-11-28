@@ -512,6 +512,7 @@ body.crm-home { display: block; background: var(--wash); }
 .tour-tile.off { opacity: .55; }
 
 /* ---- "how did you hear about us" (Tour side): same colours as .pf above ---- */
+.pf-whatsapp { background: #25d366; }
 .pf-online { background: #1f9d55; }
 .pf-other { background: #8a6d3b; }
 .pf-none { background: #b5b5b5; }
@@ -548,3 +549,16 @@ tr.open-row:hover td { background: var(--wash); }
 @media (max-width: 640px) { .move { grid-template-columns: 1fr; } }
 .row-open { font-weight: 700; text-decoration: none; color: var(--ink); white-space: nowrap; }
 tr.open-row:hover .row-open { text-decoration: underline; }
+
+/* ---- Tour → Lead WhatsApp / Bot WhatsApp (src/lib/crm/bot.ts) ---- */
+.step-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e3f3ea; color: var(--green); white-space: nowrap; }
+.step-chip.bad { background: #fde5e4; color: var(--red); }
+.checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.checklist li.ok { color: var(--green); }
+.checklist li.ko { color: var(--red); }
+.checklist small { display: block; margin-left: 18px; }
+.bot-test { display: grid; gap: 12px; }
+.bot-test label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.bot-test button { justify-self: start; }
+.bot-answer { margin-top: 14px; }
+.wa-bubble { max-width: 520px; padding: 10px 14px; border-radius: 4px 14px 14px 14px; background: #dcf8c6; color: #111; line-height: 1.45; }
