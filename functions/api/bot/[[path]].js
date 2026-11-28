@@ -3,7 +3,12 @@
 // The logic lives in server/bot.js.
 
 import { json, guarded, same } from "../../../server/common.js";
-import { saveLead, answer, runSequence } from "../../../server/bot.js";
+import { saveLead, answer, runSequence, fromContact } from "../../../server/bot.js";
+
+const SHAPES = {
+  lead: { ok: false, lead_id: 0, has_date: "", tour_title: "", tour_url: "", tour_price: "", availability: "" },
+  answer: { reply: "", link: "", link_title: "", handoff: "" },
+};
 
 const keyOk = async (request, header, secret) => Boolean(secret) && same(request.headers.get(header) ?? "", secret);
 
@@ -15,8 +20,11 @@ export async function onRequest({ request, env, params }) {
     if (!(await keyOk(request, "X-Cron-Key", env.CRON_KEY))) return json({ error: "Accesso richiesto." }, 401);
     return guarded(async () => json(await runSequence(env, origin)));
   }
-  if (!(await keyOk(request, "X-Bot-Key", env.BOT_KEY))) return json({ error: "Accesso richiesto." }, 401);
-  const body = await request.json().catch(() => ({}));
+  // Without the key: a 401 that still shows the shape of the answer (all
+  // empty), so ManyChat's "Test Request" can map the fields before the key
+  // is pasted in.
+  if (!(await keyOk(request, "X-Bot-Key", env.BOT_KEY))) return json({ error: "Accesso richiesto.", ...SHAPES[what] }, 401);
+  const body = fromContact(await request.json().catch(() => ({})));
   if (what === "lead") return guarded(async () => json(await saveLead(env, origin, body)));
   if (what === "answer") return guarded(async () => json(await answer(env, origin, body)));
   return json({ error: "Non trovato." }, 404);

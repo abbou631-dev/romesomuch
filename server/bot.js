@@ -146,6 +146,25 @@ async function pickFor(env, origin, lead, campaign) {
 
 // ---- leads from ManyChat -----------------------------------------------------------
 
+// ManyChat's External Request can send "Full Contact Data": the contact as
+// ManyChat keeps it, custom fields included. Read into the flat body the
+// endpoints expect; a body already flat passes through.
+export function fromContact(body) {
+  if (!body || typeof body !== "object" || !("custom_fields" in body)) return body ?? {};
+  const fields = Array.isArray(body.custom_fields)
+    ? Object.fromEntries(body.custom_fields.map((f) => [f.name, f.value]))
+    : body.custom_fields ?? {};
+  return {
+    ...fields,
+    subscriber_id: body.id,
+    name: body.first_name || body.name,
+    phone: body.whatsapp_phone || body.phone,
+    email: body.email,
+    language: body.language,
+    text: body.last_input_text,
+  };
+}
+
 const clean = (v, max = 200) => {
   const s = String(v ?? "").trim();
   // ManyChat sends an empty string, or sometimes the literal "null", for an unset field.
