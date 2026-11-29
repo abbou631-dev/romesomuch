@@ -8,7 +8,7 @@ import BookingPanel from "../../components/BookingPanel.astro";
 import MeetingMap from "../../components/MeetingMap.astro";
 import JournalCard from "../../components/JournalCard.astro";
 import { getImage } from "astro:assets";
-import { cancellationDefault, cardImage, categoryName, experienceIdsFor, newestFirst } from "../../lib/site";
+import { cancellationDefault, cardImage, categoryName, experienceIdsFor, money, newestFirst } from "../../lib/site";
 import { photo } from "../../lib/images";
 import { experienceSchema } from "../../lib/seo";
 
@@ -32,6 +32,12 @@ const still = cardImage(d.images);
 const image = "photo" in still
   ? new URL((await getImage({ src: photo(still.photo), width: 1200, format: "jpg" })).src, Astro.site).href
   : undefined;
+// The snippet under the title in Google: what it is, how long, from how much.
+const description = [
+  `${d.blurb.replace(/[.!?]?$/, ".")}`,
+  `${d.durationLabel} in Rome${d.price === null ? "" : `, from ${money(d.price)} per ${d.unit}`}.`,
+  d.requestOnly ? "Ask for a date online." : "Book online with RomeSoMuch.",
+].join(" ");
 const schema = experienceSchema({
   title: d.title,
   blurb: d.blurb,
@@ -44,7 +50,7 @@ const schema = experienceSchema({
   categoryUrl: new URL(`/experiences/${d.category}/`, Astro.site).href,
 });
 ---
-<Base title={`${d.title} — RomeSoMuch`} description={d.blurb} active={d.category} schema={schema} image={image}>
+<Base title={`${d.title} — RomeSoMuch`} description={description} active={d.category} schema={schema} image={image}>
   <div class="wrap">
     <header class="dhead">
       <p class="crumb" style="opacity:1;color:var(--muted)">

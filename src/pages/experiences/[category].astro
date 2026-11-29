@@ -15,8 +15,11 @@ export const getStaticPaths = (async () => {
 const { category } = Astro.props;
 const all = (await getCollection("experiences")).sort((a, b) => a.data.order - b.data.order);
 const items = category.slug === "all" ? all : all.filter((e) => e.data.category === category.slug);
+// Names the experiences, so the snippet says what is on the page; the blurb only if it fits.
+const list = `${category.slug === "all" ? "Things to do" : category.name} in Rome: ${items.map((e) => e.data.title).slice(0, 4).join(", ")}.`;
+const description = `${list} ${category.blurb}`.length <= 160 ? `${list} ${category.blurb}` : list;
 ---
-<Base title={`${category.name} in Rome — RomeSoMuch`} description={category.blurb} active={category.slug}>
+<Base title={`${category.name} in Rome — RomeSoMuch`} description={description} active={category.slug}>
   <section class="band">
     <div class="wrap">
       <p class="crumb">Home / Experiences / {category.name}</p>

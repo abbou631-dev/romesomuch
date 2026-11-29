@@ -28,7 +28,7 @@ const label = [photos && `${photos} photo${photos > 1 ? "s" : ""}`, clips && `${
           <button class="tile" data-i={i} type="button" aria-label={`Open media ${i + 1}`}>
             <Shot
               image={image}
-              alt={i === 0 ? title : ""}
+              alt={i === 0 ? title : `${title}, photo ${i + 1}`}
               sizes="(max-width: 700px) 60vw, 340px"
               loading={i === 0 ? "eager" : "lazy"}
               still={!(i === 0 && leadIsClip)}
