@@ -9,6 +9,7 @@ priceFor: 2
 maxGuests: 10
 duration: 3
 durationLabel: About 3h
+meetingPoint: Near the entrance of the Vatican Museums, exact spot sent after booking
 isNew: true
 liveBooking: true
 images:
@@ -53,3 +54,11 @@ The Vatican issues tickets in each visitor's name, so we need them as on the pas
 ### When is my card charged?
 
 Your card is only authorised when you book. It is charged after we confirm availability by email.
+
+### What time does the tour start?
+
+You tell us the time you would like when you book. The exact start depends on the tickets available that day, and we always book as close as we can to your preferred time.
+
+### Where do we meet the guide?
+
+Near the entrance of the Vatican Museums. We send you the exact meeting point privately once the booking is confirmed.

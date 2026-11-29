@@ -9,6 +9,7 @@ priceFor: 2
 maxGuests: 10
 duration: 3
 durationLabel: About 3h
+meetingPoint: Near the entrance of the Colosseum, exact spot sent after booking
 isNew: true
 liveBooking: true
 images:
@@ -47,3 +48,11 @@ At least 48 hours ahead. You tell us the start time you would like.
 ### When is my card charged?
 
 Your card is only authorised when you book. It is charged after we confirm availability by email. Colosseum tickets are personal, so we need everyone's name and date of birth.
+
+### What time does the tour start?
+
+You tell us the time you would like when you book. The exact start depends on the tickets available that day, and we always book as close as we can to your preferred time.
+
+### Where do we meet the guide?
+
+Near the entrance of the Colosseum. We send you the exact meeting point privately once the booking is confirmed.
