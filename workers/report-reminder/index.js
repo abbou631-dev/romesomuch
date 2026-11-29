@@ -1,4 +1,4 @@
-// Four schedules: every night, fresh metrics for every video; every morning,
+// Five schedules: every hour, the WhatsApp follow-ups; every night, fresh metrics for every video; every morning,
 // the day-before emails of tour bookings; every afternoon, the WhatsApp
 // sequence; on the 1st, the
 // reminder "last month's reports are ready, check them and press Manda" (it
@@ -50,12 +50,24 @@ async function whatsappSequence(env) {
   }
 }
 
+// Every hour: one nudge to the WhatsApp followers who stopped answering a
+// few hours ago (server/bot.js).
+async function whatsappFollowups(env) {
+  const response = await fetch(`${env.SITE}/api/bot/followup`, {
+    method: "POST",
+    headers: { "X-Cron-Key": env.CRON_KEY, Origin: env.SITE },
+  });
+  console.log("whatsapp followups", response.status, (await response.text()).slice(0, 500));
+}
+
+const HOURLY = "30 * * * *";
 const DAILY = "0 3 * * *";
 const MORNING = "0 8 * * *";
 const AFTERNOON = "0 16 * * *";
 
 export default {
   async scheduled(event, env) {
+    if (event.cron === HOURLY) return whatsappFollowups(env);
     if (event.cron === DAILY) return refreshMetrics(env);
     if (event.cron === MORNING) return tourReminders(env);
     if (event.cron === AFTERNOON) return whatsappSequence(env);
