@@ -235,7 +235,9 @@ async function upsertLead(env, subscriber, body) {
 // ---- free-text answers ---------------------------------------------------------------
 
 const STOP = /^\s*(stop|unsubscribe|basta|cancellami|disiscrivimi|no more( messages)?)\s*[.!]*\s*$/i;
-const FALLBACK = "Thanks for your message! Let me check with the team and we'll get back to you here very soon 🙏";
+const FALLBACK = "Thanks for your message! Let me check with the team and we'll get back to you very soon 🙏";
+// Under every reply handed to a person: the team's own WhatsApp.
+const TEAM_LINK = "https://wa.me/message/FRZZZEPQGCMZI1";
 
 const SYSTEM = `You are the WhatsApp concierge of RomeSoMuch, a Rome travel brand with a large Instagram following that runs its own experiences in Rome. The people writing to you got the free RomeSoMuch Rome guide through Instagram and many are about to visit Rome.
 
@@ -370,6 +372,7 @@ export async function answer(env, origin, body, { save = true } = {}) {
   const handoff = !result || result.handoff;
   const slug = result?.tour_slug || "";
   const sendGuide = Boolean(result?.send_guide) && !lead?.guide_sent_at;
+  if (handoff) reply += `\n\n💬 Talk to our team: ${TEAM_LINK}`;
   if (sendGuide) reply += `\n\n📘 Your free Rome guides: ${origin}/guides/?utm_source=whatsapp&utm_medium=bot`;
 
   if (save && result) {
