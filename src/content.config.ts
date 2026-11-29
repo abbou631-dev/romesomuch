@@ -54,6 +54,9 @@ const journal = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/journal" }),
   schema: z.object({
     title: z.string(),
+    // The title in Google's results, which cuts at about 60 characters. The page
+    // heading keeps the full title. Left empty, the full title is used.
+    seoTitle: z.string().max(60).optional(),
     // Printed as written, so one shape only: "3 October 2026".
     date: z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/),
     excerpt: z.string(),

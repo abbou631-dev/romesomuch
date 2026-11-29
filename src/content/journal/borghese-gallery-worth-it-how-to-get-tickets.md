@@ -1,5 +1,6 @@
 ---
 title: "Is the Borghese Gallery worth it? How to get tickets, even when it is sold out"
+seoTitle: "Is the Borghese Gallery worth it? How to get tickets"
 date: "6 November 2026"
 excerpt: "Is the Borghese Gallery worth it? A straight answer, then how to book, what to do when it is sold out, the free first Sunday and the bag rule, all from the gallery's own site."
 cover: "borghese-gallery-front"

@@ -1,5 +1,6 @@
 ---
 title: "Are the Capitoline Museums worth it? Hours, tickets and what to see"
+seoTitle: "Capitoline Museums: worth it? Hours, tickets, what to see"
 date: "26 November 2026"
 excerpt: "Are the Capitoline Museums worth it? What you see, from Marcus Aurelius to Caravaggio, the official prices from €15, opening hours and the rules at the door."
 cover: "capitoline-marcus-aurelius-exedra"

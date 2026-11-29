@@ -1,5 +1,6 @@
 ---
 title: "The best specialty coffee in Rome: breakfast spots you can't miss"
+seoTitle: "Best specialty coffee in Rome: breakfast spots"
 date: "3 October 2026"
 excerpt: "Where to start the day when a cornetto standing at the bar is not enough: eight bakeries and specialty coffee rooms, from Prati to the Campo."
 cover: "breakfast-barnum"

@@ -39,3 +39,25 @@ Three hours of viewpoints, ancient monuments and quiet piazzas, aboard one of th
 Whether it's your first time in the city or your tenth, this is Rome from a different angle: stylish, intimate and entirely Italian.
 
 The route runs Colosseum, Castel Sant'Angelo, St Peter's Square and Fontana dell'Acqua Paola, and ends at the Pantheon with gelato.
+
+## Good to know
+
+### Do I need a driving licence?
+
+No. Your guide drives the Vespa and you ride in the sidecar.
+
+### Where does the sidecar tour start?
+
+At Piazza di San Pantaleo, next to Piazza Navona. Pickup and drop-off at your location are included.
+
+### What times can I book?
+
+Every day at 10:00, 14:00 and 18:00, up to 12 hours before the start.
+
+### How much is it and how do I pay?
+
+€140 per person for three hours. You pay a deposit online when you book and the rest on the day.
+
+### What do you see?
+
+The Colosseum, Castel Sant'Angelo, St Peter's Square and Fontana dell'Acqua Paola, ending at the Pantheon with a gelato.

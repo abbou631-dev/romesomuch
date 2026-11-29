@@ -1,5 +1,6 @@
 ---
 title: "What to do in Rome when it rains: seven indoor places worth the wet walk"
+seoTitle: "What to do in Rome when it rains: seven indoor places"
 date: "2 November 2026"
 excerpt: "What to do in Rome when it rains: six museums and a catacomb, with opening hours, booking rules and the closed day to check before you set off."
 cover: "pantheon-rainy-day"

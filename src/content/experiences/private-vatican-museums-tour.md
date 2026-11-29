@@ -35,3 +35,21 @@ The Vatican Museums are some of the largest in the world, and without a plan mos
 The visit builds up to the Sistine Chapel, where Michelangelo's ceiling and the Last Judgement are explained before you walk in, since talking is not allowed inside.
 
 Choose your date and group size below, tell us the start time you would like, and give us the name and date of birth of everyone coming, as on their passports: the Vatican needs them for the tickets. Your card is authorised, not charged. We check availability and confirm by email; only then is it charged. Groups larger than ten, write to us.
+
+## Good to know
+
+### Is the guide only for my group?
+
+Yes. The tour is private, for groups of up to ten. For larger groups, write to us.
+
+### Which days can I book?
+
+Monday to Saturday, at least 48 hours ahead. You tell us the start time you would like.
+
+### Why do you need names and dates of birth?
+
+The Vatican issues tickets in each visitor's name, so we need them as on the passports.
+
+### When is my card charged?
+
+Your card is only authorised when you book. It is charged after we confirm availability by email.

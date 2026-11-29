@@ -37,3 +37,25 @@ Step into a working mosaic studio in Rome and learn the ancient craft by doing i
 An artisan works alongside you the whole time, so a first attempt still comes out looking like a mosaic rather than a pile of stone.
 
 Suitable for participants aged 12 and above.
+
+## Good to know
+
+### Where is the mosaic workshop?
+
+In a working artisan studio at Via Urbana 98, in Monti, near the Cavour metro stop.
+
+### When does it run?
+
+Tuesday to Friday at 14:00. It lasts two and a half hours.
+
+### Do I need any experience?
+
+No. The artisan works alongside you the whole time.
+
+### Can children join?
+
+The workshop is for participants aged 12 and above.
+
+### Do I take the mosaic home?
+
+Yes. You make a personalised 7 x 5 inch mosaic in natural marble and take it with you the same day.

@@ -1,5 +1,6 @@
 ---
 title: "Is the Colosseum worth it? How to get tickets when your date looks sold out"
+seoTitle: "Is the Colosseum worth it? How to get tickets when sold out"
 date: "10 November 2026"
 excerpt: "Is the Colosseum worth it? A straight answer, which ticket to choose, when tickets go on sale, the name and ID rule, winter hours and the free first Sunday, from the official site."
 cover: "colosseum-hero"

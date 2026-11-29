@@ -1,5 +1,6 @@
 ---
 title: "Is a Vespa tour in Rome worth it? What the ride covers, and how it compares with renting a scooter"
+seoTitle: "Is a Vespa tour in Rome worth it? Route, price and tips"
 date: "28 November 2026"
 excerpt: "Is a Vespa tour in Rome worth it? Who the 90-minute guided ride suits and who it does not, the route, the price, and how it compares with renting a scooter yourself."
 cover: "vespa-colosseum-ride"

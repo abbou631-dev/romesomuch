@@ -33,8 +33,20 @@ Halfway through we stop for lunch at a local favourite to taste authentic Roman 
 
 We pick you up at your hotel or any address in central Rome.
 
-**Good to know**
+## Good to know
 
-- Departures at 8:00, 9:00, 10:00, 13:00, 13:30, 14:00
-- 1 to 20 guests
-- Entrance tickets to monuments are not included (the tour is outdoors)
+### Where does the tour start?
+
+We pick you up at your hotel or any address in central Rome and bring you back there.
+
+### What times can I book?
+
+Departures at 8:00, 9:00, 10:00, 13:00, 13:30 and 14:00. The tour lasts six hours.
+
+### Is lunch included?
+
+A tasting of Roman stuffed pizza at a local favourite is included.
+
+### Are entrance tickets included?
+
+No. The tour is outdoors, so tickets to monuments are not included.

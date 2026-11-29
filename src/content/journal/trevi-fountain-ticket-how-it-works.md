@@ -1,5 +1,6 @@
 ---
 title: "Do you need a ticket for the Trevi Fountain? How the €2 entry works, and when to go"
+seoTitle: "Trevi Fountain ticket: how the €2 entry works, when to go"
 date: "13 November 2026"
 excerpt: "Do you need a ticket for the Trevi Fountain? Only to enter the area by the basin. The €2 ticket, the hours, who goes free, where to buy it and the coin rule, from the official site."
 cover: "trevi-fountain-basin-cover"

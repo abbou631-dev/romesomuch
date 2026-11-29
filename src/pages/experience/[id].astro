@@ -48,9 +48,10 @@ const schema = experienceSchema({
   durationHours: d.duration,
   categoryName: categoryName(d.category),
   categoryUrl: new URL(`/experiences/${d.category}/`, Astro.site).href,
+  body: exp.body,
 });
 ---
-<Base title={`${d.title} — RomeSoMuch`} description={description} active={d.category} schema={schema} image={image}>
+<Base title={`${d.title}${/rome/i.test(d.title) ? "" : " in Rome"} — RomeSoMuch`} description={description} active={d.category} schema={schema} image={image}>
   <div class="wrap">
     <header class="dhead">
       <p class="crumb" style="opacity:1;color:var(--muted)">

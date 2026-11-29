@@ -39,3 +39,29 @@ Halfway through we stop at Two Sizes, one of the best tiramisu spots in Rome, fo
 The route runs Colosseum, Circus Maximus, Orange Garden, Gianicolo Hill and Fontana dell'Acqua Paola, with a drop-off at Piazza Navona. The Pantheon and Piazza Venezia can be added on request, traffic permitting.
 
 Minimum age 8. Not suitable for pregnant women, wheelchair users or toddlers. You need no licence of any kind: the guide drives.
+
+## Good to know
+
+### Do I need a driving licence?
+
+No. A local guide drives the Vespa and you ride on the back, so you need no licence of any kind.
+
+### How old do you have to be?
+
+The minimum age is 8. The tour is not suitable for toddlers, pregnant women or wheelchair users.
+
+### Where does the Vespa tour start and end?
+
+It starts at Via Cavour 207, near the Colosseum, and ends with a drop-off at Piazza Navona.
+
+### What times can I book?
+
+Every day at 9:00, 11:00, 13:00, 15:00, 17:00, 19:00 and 21:00, up to 24 hours before the start.
+
+### How much is it and how do I pay?
+
+€90 per person. You pay a 40% deposit online when you book and the rest on the day.
+
+### What is the route?
+
+Colosseum, Circus Maximus, the Orange Garden, Gianicolo Hill and Fontana dell'Acqua Paola, with a tiramisu stop at Two Sizes. The Pantheon and Piazza Venezia can be added on request, traffic permitting.

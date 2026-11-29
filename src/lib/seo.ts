@@ -27,6 +27,18 @@ export const faqFromBody = (body = ""): { q: string; a: string }[] => {
     .filter((item) => item.q && item.a);
 };
 
+// The questions as an FAQPage, or nothing when the page has none.
+const faqSchema = (faq: { q: string; a: string }[]) =>
+  faq.length
+    ? [
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        },
+      ]
+    : [];
+
 const isoDate = (date: string) => {
   const t = postTime(date);
   return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : undefined;
@@ -68,18 +80,7 @@ export const articleSchema = (o: {
       ],
     },
   ];
-  const faq = faqFromBody(o.body);
-  if (faq.length) {
-    out.push({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faq.map(({ q, a }) => ({
-        "@type": "Question",
-        name: q,
-        acceptedAnswer: { "@type": "Answer", text: a },
-      })),
-    });
-  }
+  out.push(...faqSchema(faqFromBody(o.body)));
   return out;
 };
 
@@ -127,4 +128,5 @@ export const experienceSchema = (o: {
       { "@type": "ListItem", position: 3, name: o.title, item: o.url },
     ],
   },
+  ...faqSchema(faqFromBody(o.body)),
 ];

@@ -1,5 +1,6 @@
 ---
 title: "Where to eat before the opera in Rome: six places near the Teatro dell'Opera"
+seoTitle: "Where to eat before the opera in Rome: six places"
 date: "26 October 2026"
 excerpt: "Where to eat before the opera in Rome: six places one to twelve minutes on foot from the Teatro dell'Opera, with dinner hours, closing days and curtain times checked this week."
 cover: "teatro-opera-roma-night"

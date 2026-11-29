@@ -1,5 +1,6 @@
 ---
 title: "Do you need a ticket for the Pantheon? Price, free days and how to book"
+seoTitle: "Pantheon ticket: price, free days and how to book"
 date: "26 November 2026"
 excerpt: "Do you need a ticket for the Pantheon? Yes, €7 since July 2026. Who goes in free, the first Sunday, hours, mass times and where to book, from the official page."
 cover: "pantheon-cover"

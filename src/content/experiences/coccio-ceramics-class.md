@@ -59,3 +59,25 @@ Nobody expects you to have done this before. The ceramist shows you how to roll,
 Then it needs the kiln, which is why you do not take it home the same day. The studio fires and glazes your piece after you leave. If you are still in Rome when it comes out you collect it; if not, it follows you — the studio sorts the arrangements with you on the day, since they depend on where you live and how long you are staying.
 
 Either way it is the one souvenir from this city that nobody sold you.
+
+## Good to know
+
+### Where is the ceramics workshop?
+
+At Via dei Volsci 40-42, in San Lorenzo, east of Termini station.
+
+### When does it run?
+
+Saturday and Sunday at 11:00 and 16:00. It lasts two hours.
+
+### Do I need any experience?
+
+No. The ceramist sits with you and shows you how to roll, cut, join and glaze.
+
+### Can I take my piece home the same day?
+
+No, it has to be fired in the kiln first. If you are still in Rome you collect it; if not, the studio arranges to send it on to you.
+
+### How much is it?
+
+€80 per person, with clay, glazes, firing and an aperitivo included.

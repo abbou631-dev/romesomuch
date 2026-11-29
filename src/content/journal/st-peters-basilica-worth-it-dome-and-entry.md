@@ -1,5 +1,6 @@
 ---
 title: "Is St Peter's Basilica worth it? Hours, security, dress code and the dome"
+seoTitle: "Is St Peter's Basilica worth it? Hours, dress code, dome"
 date: "16 November 2026"
 excerpt: "Is St Peter's Basilica worth it? Yes. The winter hours, where the security check is, what to wear and how the dome visit works, from the Basilica's own website."
 cover: "st-peters-basilica-facade"

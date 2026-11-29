@@ -40,3 +40,25 @@ Get your hands dirty in a pasta-making class in the middle of Rome. A local chef
 While the dough rests there's a welcome aperitivo, then tiramisu, made by you as well. After that you sit down and eat what you made, which is the point of the whole afternoon.
 
 The pasta contains gluten, eggs and dairy, so the class is not suitable for coeliacs or for anyone who cannot eat pasta. Tell us about allergies and intolerances when you book.
+
+## Good to know
+
+### Where is the cooking class?
+
+At Cantiere Gastronomico, Via della Cordonata 4, a few minutes' walk from Piazza Venezia.
+
+### Do I need cooking experience?
+
+No. A local chef shows you every step of the fresh pasta and the tiramisu.
+
+### What times can I book?
+
+Every day at 9:30, 12:30, 15:00 and 18:30, up to 24 hours before the start.
+
+### Is the class suitable for coeliacs or food allergies?
+
+The pasta contains gluten, eggs and dairy, so the class is not suitable for coeliacs. Tell us about any allergy or intolerance when you book.
+
+### What is included in the price?
+
+A welcome aperitivo, the pasta and tiramisu class, drinks (wine or soft) and the meal you cooked. €90 per person; you pay a deposit online and the rest on the day.

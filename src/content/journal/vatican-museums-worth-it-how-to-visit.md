@@ -1,5 +1,6 @@
 ---
 title: "Are the Vatican Museums worth it? How to visit the Vatican Museums and the Sistine Chapel"
+seoTitle: "Are the Vatican Museums worth it? Tickets and how to visit"
 date: "4 November 2026"
 excerpt: "Are the Vatican Museums worth it? A straight answer, then the hours, ticket prices, dress code and Sistine Chapel rules, all checked on the museums' own website."
 cover: "vatican-museums-spiral-staircase"

@@ -344,6 +344,7 @@ select.sort{position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);
 .facts dt{font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
 .facts dd{margin:6px 0 0;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .prose h2{font-size:28px;margin:28px 0 12px}
+.prose h3{font-size:17px;margin:20px 0 6px}
 .prose p{color:var(--ink-2);max-width:66ch;margin-bottom:12px;line-height:1.7}
 .incl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px;max-width:60ch}
 .incl li{padding-left:24px;position:relative;color:var(--ink-2);font-size:14.5px}

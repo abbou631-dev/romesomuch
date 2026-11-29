@@ -1,5 +1,6 @@
 ---
 title: "Marina Abramović in Rome: hours, tickets and what to expect at the Galleria Nazionale"
+seoTitle: "Marina Abramović in Rome: hours, tickets, what to expect"
 date: "22 November 2026"
 excerpt: "The Marina Abramović exhibition in Rome runs at the Galleria Nazionale until 4 April 2027: hours, the 20 euro ticket that includes it, Thursday evenings and the Borghese offer."
 cover: "gnamc-facade-viale-delle-belle-arti"

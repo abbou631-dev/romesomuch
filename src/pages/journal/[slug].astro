@@ -23,8 +23,11 @@ const image = new URL(cover.src, Astro.site).href;
 const schema = articleSchema({ ...post.data, url, image, body: post.body });
 const catalogue = new Map((await getCollection("experiences")).map((e) => [e.id, e]));
 const sells = experienceIdsFor(post, new Set(catalogue.keys())).map((id) => catalogue.get(id)!);
+// Google cuts titles at about 60 characters: the brand goes on only if it fits.
+const short = post.data.seoTitle ?? post.data.title;
+const pageTitle = short.length <= 46 ? `${short} — RomeSoMuch` : short;
 ---
-<Base title={`${post.data.title} — RomeSoMuch`} description={post.data.excerpt} schema={schema} image={image} type="article">
+<Base title={pageTitle} description={post.data.excerpt} schema={schema} image={image} type="article">
   <div class="wrap">
     <article class="article">
       <p class="crumb" style="opacity:1;color:var(--muted)"><a href="/journal/">← Journal</a></p>

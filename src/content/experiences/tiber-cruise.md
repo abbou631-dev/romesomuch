@@ -38,3 +38,25 @@ You can add the Classic Italian Gourmet Basket by The Boat by Gregory's (€50, 
 The boat is yours: right for couples, for a group of friends, or for a family who wants to see Rome from a perspective almost nobody gets.
 
 The route boards at Ponte Regina Margherita and runs past Ponte Sant'Angelo, Ponte Sisto, the Risorgimento bridges and Isola Tiberina before turning back.
+
+## Good to know
+
+### Where does the Tiber cruise start?
+
+At Ponte Regina Margherita, at The Boat by Gregory's dock. Taxis and private cars can drive right up to it.
+
+### How many people fit on the boat?
+
+Up to six. The boat is private, so it is only your group on board.
+
+### How long is the cruise and what do you see?
+
+One hour, past Ponte Sant'Angelo, Ponte Sisto, the Risorgimento bridges and Isola Tiberina before turning back.
+
+### What times can I book?
+
+Every day at 10:00, 12:00, 15:00, 16:30, 18:00, 19:30 and 20:45, up to 24 hours before.
+
+### Is food included?
+
+You can add the Classic Italian Gourmet Basket, with cold cuts, cheeses and wine, for €50 when you book.

@@ -1,5 +1,6 @@
 ---
 title: "Is the Doria Pamphilj Gallery worth it? Hours, tickets and what to see"
+seoTitle: "Is the Doria Pamphilj Gallery worth it? Hours and tickets"
 date: "21 November 2026"
 excerpt: "Is the Doria Pamphilj Gallery worth it? Who it suits, the Wednesday closing, ticket prices and booking, and what to see, from Velázquez's Innocent X to Caravaggio."
 cover: "doria-pamphilj-hall-of-mirrors"

@@ -1,5 +1,6 @@
 ---
 title: "Christmas World at Villa Borghese in Rome: is it worth it? Dates, tickets and what is included"
+seoTitle: "Christmas World Villa Borghese: worth it? Dates, tickets"
 date: "21 November 2026"
 excerpt: "Christmas World at Villa Borghese in Rome, 28 November 2026 to 10 January 2027: hours, ticket prices, what the ticket covers, what costs extra, and the rules on rain and re-entry."
 cover: "villa-borghese-november-pines"

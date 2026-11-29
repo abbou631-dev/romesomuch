@@ -35,3 +35,25 @@ A master mosaicist works beside you. You start with a short introduction to wher
 From there it's texture, composition and cutting glass rods into tiny tiles, until the design you had in mind is set in silver. No experience needed, only curiosity.
 
 Not suitable for children under 12.
+
+## Good to know
+
+### What do you make in the micromosaic workshop?
+
+A silver pendant on a chain, set with Roman micromosaic glass that you cut and place yourself. It comes in a jewelry box.
+
+### When does it run?
+
+Monday, Wednesday and Thursday at 10:00. It lasts two and a half hours.
+
+### Do I need any experience?
+
+No, only curiosity. A master mosaicist works beside you.
+
+### Can children join?
+
+It is not suitable for children under 12.
+
+### How much is it?
+
+€130 per person, materials and the silver pendant included. You pay a deposit online and the rest on the day.

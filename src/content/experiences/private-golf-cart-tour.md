@@ -33,8 +33,24 @@ Want an espresso, a gelato or a glass of wine halfway? Just ask your guide. Perf
 
 We pick you up at your hotel or any address in central Rome. You add the address when you book, and your driver will be waiting at the time you choose.
 
-**Good to know**
+## Good to know
 
-- Departures every 30 minutes from 8:00 to 20:00
-- 1 to 20 guests (larger groups travel in several carts)
-- Suitable for all ages: little walking, ideal for families and guests who prefer not to walk far
+### Where does the golf cart tour start?
+
+We pick you up at your hotel or any address in central Rome and bring you back there.
+
+### Is it suitable for families and people who cannot walk far?
+
+Yes. It suits all ages and involves very little walking.
+
+### What times can I book?
+
+Departures every 30 minutes from 8:00 to 20:00. The tour lasts three hours.
+
+### How many people can come?
+
+From 1 to 20 guests; larger groups travel in several carts.
+
+### What do you see?
+
+The Colosseum, the Pantheon, the Trevi Fountain, the Spanish Steps, Piazza Navona, the Aventine Keyhole, the Orange Garden and Trastevere, with photo stops wherever you like.

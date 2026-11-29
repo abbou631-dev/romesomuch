@@ -29,3 +29,21 @@ The Colosseum is the one sight nobody leaves Rome without, and the stories are w
 The visit can carry on into the Roman Forum and the Palatine Hill, the heart of ancient Rome, at the pace that suits your group.
 
 Choose your date and group size below, tell us the start time you would like, and give us the name and date of birth of everyone coming, as on their passports: Colosseum tickets are personal. Your card is authorised, not charged. We check availability and confirm by email; only then is it charged. Groups larger than ten, write to us.
+
+## Good to know
+
+### Is the guide only for my group?
+
+Yes. The tour is private, for groups of up to ten. For larger groups, write to us.
+
+### Does it include the Roman Forum and the Palatine?
+
+The visit can carry on into the Roman Forum and the Palatine Hill, at your group's pace.
+
+### How far ahead do I need to book?
+
+At least 48 hours ahead. You tell us the start time you would like.
+
+### When is my card charged?
+
+Your card is only authorised when you book. It is charged after we confirm availability by email. Colosseum tickets are personal, so we need everyone's name and date of birth.

@@ -1,5 +1,6 @@
 ---
 title: "Where to eat in Testaccio: six places in Rome's old food quarter"
+seoTitle: "Where to eat in Testaccio, Rome: six places"
 date: "14 November 2026"
 excerpt: "Where to eat in Testaccio: the market, a deli, a pasticceria and three Roman trattorie, with opening days, closed days and booking rules checked on their own websites."
 cover: "testaccio-market-cover"

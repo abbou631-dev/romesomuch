@@ -38,7 +38,20 @@ In the cooler months we bring blankets so you stay cosy on board. The perfect st
 
 We pick you up at your hotel or any address in central Rome. You add the address when you book.
 
-**Good to know**
+## Good to know
 
-- Departures from 17:30 to 22:00
-- 1 to 20 guests
+### Where does the night tour start?
+
+We pick you up at your hotel or any address in central Rome.
+
+### What times can I book?
+
+Departures from 17:30 to 22:00. The tour lasts two hours.
+
+### What do you see?
+
+The Trevi Fountain, the Pantheon, Piazza Navona, the Spanish Steps, Piazza del Popolo and the Colosseum lit up at night, finishing along the Tiber.
+
+### Is it cold in winter?
+
+We bring blankets in the cooler months.

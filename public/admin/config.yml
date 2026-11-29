@@ -208,6 +208,12 @@ collections:
         label: Title
         widget: string
 
+      - name: seoTitle
+        label: Title on Google
+        widget: string
+        required: false
+        hint: 60 characters at most, the main search words first. Google shows this; the article keeps the full title. Leave empty when the title is already short.
+
       - name: date
         label: Date
         widget: datetime

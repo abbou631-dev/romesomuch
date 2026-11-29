@@ -1,5 +1,6 @@
 ---
 title: "Osvaldo retires after 45 years of pizza bianca at Forno Campo de' Fiori"
+seoTitle: "Osvaldo retires from Forno Campo de' Fiori after 45 years"
 date: "13 October 2026"
 excerpt: "For more than four decades, nearly every pizza that left Rome's best-known bakery passed through Osvaldo Palamidesse's hands. This year he hung up his cap."
 cover: "forno-osvaldo-cover"
