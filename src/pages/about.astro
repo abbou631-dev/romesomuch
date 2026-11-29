@@ -1,5 +1,8 @@
 ---
+import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
+import portrait from "../assets/team/younes-abbou.jpg";
+import { author } from "../lib/site";
 ---
 <Base
   title="About — RomeSoMuch"
@@ -33,6 +36,14 @@ import Base from "../layouts/Base.astro";
         That's RomeSoMuch: a community, a guide, and an invitation to discover Rome without filters,
         one experience at a time.
       </p>
+      <section id="founder" class="founder">
+        <Image src={portrait} alt={`${author.name}, ${author.role}`} width={320} height={400} class="founder-photo" />
+        <div>
+          <h2>{author.name}</h2>
+          <p class="lbl">{author.role}</p>
+          <p>{author.bio} He writes the RomeSoMuch Journal, the guides on where to eat and what to see in Rome.</p>
+        </div>
+      </section>
       <p style="margin-top:28px">
         <a class="btn" href="/experiences/all/">Browse everything</a>
       </p>

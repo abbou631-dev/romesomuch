@@ -1,6 +1,6 @@
 // Structured data (schema.org) for Journal articles, so search engines and AI
 // assistants can read the article, its date and its questions without guessing.
-import { postTime, social } from "./site";
+import { author, postTime, social } from "./site";
 
 const ORG = { "@type": "Organization", name: "RomeSoMuch", url: "https://romesomuch.com/", sameAs: social.map((s) => s.url) };
 
@@ -50,6 +50,7 @@ export const articleSchema = (o: {
   date: string;
   url: string;
   image?: string;
+  authorImage?: string;
   body?: string;
 }) => {
   const words = plain(o.body ?? "").split(" ").filter(Boolean).length;
@@ -64,7 +65,16 @@ export const articleSchema = (o: {
       mainEntityOfPage: o.url,
       url: o.url,
       ...(o.image && { image: [o.image] }),
-      author: ORG,
+      author: {
+        "@type": "Person",
+        name: author.name,
+        url: author.url,
+        jobTitle: author.role,
+        description: author.bio,
+        worksFor: ORG,
+        sameAs: author.sameAs,
+        ...(o.authorImage && { image: o.authorImage }),
+      },
       publisher: { ...ORG, logo: { "@type": "ImageObject", url: "https://romesomuch.com/favicon-192.png" } },
       inLanguage: "en",
       wordCount: words,

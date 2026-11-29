@@ -617,3 +617,14 @@ footer{border-top:1px solid var(--hair);background:var(--sunk);margin-top:0}
 @keyframes rsm-sweep{from{background-position:150% 0}to{background-position:-50% 0}}
 .shot{background:linear-gradient(100deg,var(--tone) 40%,#fbfcfc 50%,var(--tone) 60%) var(--tone);background-size:200% 100%}
 @media(prefers-reduced-motion:no-preference){.shot{animation:rsm-sweep 1.4s linear infinite}}
+
+/* Journal byline and the founder block on the About page */
+.byline{display:flex;align-items:center;gap:12px;margin-top:14px}
+.byline-photo{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.byline p{margin:0;display:flex;flex-direction:column;font-size:14px;line-height:1.35}
+.byline a{font-weight:600;color:var(--ink);text-decoration:none}
+.byline span{color:var(--muted)}
+.founder{scroll-margin-top:90px;display:grid;grid-template-columns:180px 1fr;gap:24px;align-items:start;margin-top:36px;padding-top:28px;border-top:1px solid var(--line, #e5e5e5)}
+.founder-photo{width:180px;height:225px;object-fit:cover;border-radius:12px}
+.founder h2{margin:0 0 4px}
+@media (max-width:640px){.founder{grid-template-columns:1fr}.founder-photo{width:140px;height:175px}}

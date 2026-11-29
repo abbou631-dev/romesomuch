@@ -1,0 +1,17 @@
+---
+// The author line under an article title: photo, name linking to the About
+// page, role and date.
+import { Image } from "astro:assets";
+import portrait from "../assets/team/younes-abbou.jpg";
+import { author } from "../lib/site";
+
+interface Props { date: string }
+const { date } = Astro.props;
+---
+<div class="byline">
+  <Image src={portrait} alt={author.name} width={88} height={88} class="byline-photo" />
+  <p>
+    <a href="/about/#founder" rel="author">{author.name}</a>
+    <span>{author.role} · {date}</span>
+  </p>
+</div>

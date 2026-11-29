@@ -5,6 +5,8 @@ import Rail from "../../components/Rail.astro";
 import Base from "../../layouts/Base.astro";
 import TripPrompt from "../../components/TripPrompt.astro";
 import Shot from "../../components/Shot.astro";
+import Byline from "../../components/Byline.astro";
+import portrait from "../../assets/team/younes-abbou.jpg";
 import { getImage } from "astro:assets";
 import { photo } from "../../lib/images";
 import { articleSchema } from "../../lib/seo";
@@ -20,7 +22,8 @@ const { Content } = await render(post);
 const url = new URL(`/journal/${post.id}/`, Astro.site).href;
 const cover = await getImage({ src: photo(post.data.cover), width: 1200, format: "jpg" });
 const image = new URL(cover.src, Astro.site).href;
-const schema = articleSchema({ ...post.data, url, image, body: post.body });
+const face = await getImage({ src: portrait, width: 400, format: "jpg" });
+const schema = articleSchema({ ...post.data, url, image, authorImage: new URL(face.src, Astro.site).href, body: post.body });
 const catalogue = new Map((await getCollection("experiences")).map((e) => [e.id, e]));
 const sells = experienceIdsFor(post, new Set(catalogue.keys())).map((id) => catalogue.get(id)!);
 // Google cuts titles at about 60 characters: the brand goes on only if it fits.
@@ -32,7 +35,7 @@ const pageTitle = short.length <= 46 ? `${short} — RomeSoMuch` : short;
     <article class="article">
       <p class="crumb" style="opacity:1;color:var(--muted)"><a href="/journal/">← Journal</a></p>
       <h1>{post.data.title}</h1>
-      <p class="lbl" style="margin-top:12px">{post.data.date}</p>
+      <Byline date={post.data.date} />
       <div class="shot"><Shot image={{ photo: post.data.cover }} alt={post.data.title} sizes="(max-width: 760px) 100vw, 680px" loading="eager" /></div>
       <Content />
     </article>

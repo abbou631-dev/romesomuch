@@ -146,6 +146,13 @@
     }
   },
   "cancellationDefault": "All sales are final unless otherwise noted.",
+  "author": {
+    "name": "Younes Abbou",
+    "role": "Founder of RomeSoMuch",
+    "bio": "Younes lives in Rome and started RomeSoMuch in 2023 to show the city the way Romans live it. More than 1.5 million people now follow RomeSoMuch across social media.",
+    "url": "https://romesomuch.com/about/#founder",
+    "sameAs": ["https://dimorotravel.com/about"]
+  },
   "social": [
     { "name": "Instagram", "url": "https://www.instagram.com/romesomuch" },
     { "name": "TikTok", "url": "https://www.tiktok.com/@romesomuch" },
