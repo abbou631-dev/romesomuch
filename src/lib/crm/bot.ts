@@ -46,7 +46,7 @@ function leadRow(l: Row) {
     <td><strong>${esc(l.name ?? "Senza nome")}</strong><br /><small class="mute">${[waLink(l.phone), esc(l.email ?? "")].filter(Boolean).join(" · ")}</small></td>
     <td>${l.arrival_date ? `${day(l.arrival_date)}${l.nights ? ` · ${l.nights} notti` : ""}<br /><small class="mute">${untilArrival(l.arrival_date)}</small>` : '<span class="mute">—</span>'}</td>
     <td>${trip || '<span class="mute">—</span>'}</td>
-    <td>${l.marketing_consent ? steps || '<small class="mute">ancora nulla</small>' : '<small class="mute">non vuole messaggi</small>'}${l.chats ? `<br /><small class="mute">${l.chats} ${l.chats === 1 ? "domanda" : "domande"} al bot</small>` : ""}</td>
+    <td>${l.marketing_consent ? steps || '<small class="mute">ancora nulla</small>' : '<small class="mute">non vuole messaggi</small>'}${l.chats ? `<br /><small class="mute">${l.chats} ${l.chats === 1 ? "domanda" : "domande"} al bot${l.clicks ? ` · ${l.clicks} clic sui link` : ""}</small>` : ""}</td>
     <td>${badge(tone, label)}${booking}</td>
     <td class="row-actions">${toggle}</td>
   </tr>`;
@@ -89,17 +89,50 @@ function messageRow(m: Row) {
     <td>${esc(m.name ?? "—")}<br /><small class="mute">${waLink(m.phone)}</small></td>
     <td>${esc(m.question)}</td>
     <td>${esc(m.answer)}${m.tour_slug ? `<br /><small class="mute">link: ${esc(m.tour_slug)}</small>` : ""}</td>
-    <td>${m.handoff ? badge("da_pagare", "a te") : ""}</td>
+    <td>${m.handoff ? badge("da_pagare", "a te") : ""}${m.clicks ? ` ${badge("attivo", m.clicks > 1 ? `${m.clicks} clic` : "cliccato")}` : ""}</td>
   </tr>`;
+}
+
+const PAGE_LABEL: Record<string, string> = { guides: "Guide gratuite" };
+const MESSAGE_LABEL: Record<string, string> = {
+  chat: "Risposte del bot", followup: "Follow-up dopo 3 ore", welcome: "Benvenuto",
+  d21: "21 giorni prima", d7: "7 giorni prima", d2: "2 giorni prima", arrival: "Arrivo", after: "Dopo il viaggio",
+};
+const PERIODS: [number, string][] = [[7, "7 giorni"], [30, "30 giorni"], [90, "90 giorni"]];
+let period = 30;
+
+// How the chats turn into bookings: one funnel, then where the taps go.
+function performancePanel(p: Row) {
+  const n = (v: unknown) => Number(v ?? 0);
+  const rows = (list: Row[], labels: Record<string, string>, fallback: (k: string) => string) =>
+    list.map((r) => `<tr><td>${esc(labels[r.target ?? r.campaign] ?? fallback(r.target ?? r.campaign))}</td><td>${n(r.people)}</td><td>${n(r.clicks)}</td></tr>`);
+  return `<section class="panel">
+    <div class="panel-head"><h2>Come vanno le chat</h2>
+      <nav class="months" aria-label="Periodo">${PERIODS.map(([d, l]) =>
+        `<button type="button" data-bot-period="${d}" class="${d === period ? "on" : ""}">${l}</button>`).join("")}</nav></div>
+    <div class="kpis">
+      ${kpi("Persone che hanno scritto", String(n(p.contacts)), `${n(p.messages)} messaggi · ${n(p.handoffs)} passati a te`)}
+      ${kpi("Guida mandata", String(n(p.guides)), `${pct(n(p.with_date), n(p.leads))} ha dato la data · ${pct(n(p.consent), n(p.leads))} vuole i messaggi`)}
+      ${kpi("Hanno cliccato un link", String(n(p.clickers)), `${pct(n(p.clickers), n(p.contacts))} di chi ha scritto · ${n(p.clicks)} clic`)}
+      ${kpi("Follow-up mandati", String(n(p.followups)), `${pct(n(p.followup_replies), n(p.followups))} ha risposto dopo`)}
+      ${kpi("Hanno prenotato", String(n(p.bookings?.n)), `${pct(n(p.bookings?.n), n(p.leads))} dei lead · ${eur(p.bookings?.total)}`, "good")}
+    </div>
+    <div class="grid2">
+      ${table(["Pagina aperta", "Persone", "Clic"], rows(p.pages ?? [], PAGE_LABEL, (k) => k.replace(/-/g, " ")), "Ancora nessun clic.")}
+      ${table(["Da quale messaggio", "Persone", "Clic"], rows(p.messages_tapped ?? [], MESSAGE_LABEL, (k) => k), "Ancora nessun clic.")}
+    </div>
+    <p class="mute"><small>I clic contano chi apre i link mandati dal bot. Le prenotazioni sono quelle fatte sul sito con la stessa email o lo stesso numero del lead.</small></p>
+  </section>`;
 }
 
 let settings: Row = {};
 export async function botView(view: HTMLElement) {
-  const [s, preview, messages] = await Promise.all([api<Row>("bot/settings"), api<Row>("bot/preview"), api<Row[]>("bot/messages")]);
+  const [s, preview, messages, perf] = await Promise.all([api<Row>("bot/settings"), api<Row>("bot/preview"), api<Row[]>("bot/messages"), api<Row>(`bot/performance?days=${period}`)]);
   settings = s;
   const flowsSet = Object.values(s.flows as Record<string, string>).filter(Boolean).length;
   view.innerHTML = `${head("Bot WhatsApp", '<button class="btn primary" data-bot-settings>Impostazioni</button>',
     "Risponde da solo alle domande su WhatsApp e manda i messaggi della sequenza. Prezzi, orari e posti li legge dal CRM, il resto dalle pagine del sito e dalle FAQ.")}
+    ${performancePanel(perf)}
     <section class="panel">
       <div class="panel-head"><h2>Stato</h2></div>
       <ul class="checklist">
@@ -172,6 +205,7 @@ export function bindBot(view: HTMLElement, render: () => void) {
     if (!el) return;
     const d = el.dataset;
     if (d.leadScope) { scope = d.leadScope; render(); }
+    else if (d.botPeriod) { period = Number(d.botPeriod); render(); }
     else if ("botSettings" in d) editSettings(render);
     else if (d.leadStatus) {
       const [id, status] = d.leadStatus.split("|");

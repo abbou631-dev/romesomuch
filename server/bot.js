@@ -101,6 +101,10 @@ async function siteCatalog(env, origin) {
 
 export const tourLink = (origin, slug, campaign) =>
   `${origin}/experience/${slug}/?utm_source=whatsapp&utm_medium=bot&utm_campaign=${encodeURIComponent(campaign)}`;
+// The same page through /w/ (functions/w/[[path]].js), which records who
+// tapped it; `page` is an experience slug or "guides".
+const trackedLink = (origin, subscriber, page, campaign) =>
+  subscriber ? `${origin}/w/${encodeURIComponent(subscriber)}/${page}?c=${encodeURIComponent(campaign)}` : page === "guides" ? `${origin}/guides/` : tourLink(origin, page, campaign);
 
 const euro = (cents) => `€${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 function priceText(t) {
@@ -142,7 +146,7 @@ async function pickFor(env, origin, lead, campaign) {
   const range = stayRange(lead);
   const seats = range ? await availabilityAll(env, candidates, range.from, range.to) : {};
   const described = candidates.map((t) => ({
-    slug: t.slug, title: t.title, url: tourLink(origin, t.slug, campaign), price: priceText(t), availability: slotsText(t, seats[t.slug]),
+    slug: t.slug, title: t.title, url: trackedLink(origin, lead.subscriber_id, t.slug, campaign), price: priceText(t), availability: slotsText(t, seats[t.slug]),
   }));
   return described.find((d) => d.availability) ?? described[0];
 }
@@ -383,7 +387,7 @@ export async function answer(env, origin, body, { save = true } = {}) {
   const slug = result?.tour_slug || "";
   const sendGuide = Boolean(result?.send_guide) && !lead?.guide_sent_at;
   if (handoff) reply += `\n\n💬 Talk to our team: ${TEAM_LINK}`;
-  if (sendGuide) reply += `\n\n📘 Your free Rome guides: ${origin}/guides/?utm_source=whatsapp&utm_medium=bot`;
+  if (sendGuide) reply += `\n\n📘 Your free Rome guides: ${trackedLink(origin, subscriber, "guides", "chat")}`;
 
   if (save && result) {
     // What the chat taught us about the trip, merged into the lead (the
@@ -402,7 +406,7 @@ export async function answer(env, origin, body, { save = true } = {}) {
     if (handoff) await notifyHandoff(env, origin, lead, subscriber, text, reply);
   }
   return {
-    reply, link: slug ? tourLink(origin, slug, "chat") : "",
+    reply, link: slug ? trackedLink(origin, subscriber, slug, "chat") : "",
     link_title: slug ? (tours.find((t) => t.slug === slug)?.title ?? "") : "", handoff: handoff ? "yes" : "no",
   };
 }
@@ -577,6 +581,8 @@ export async function runSequence(env, origin, { dry = false, limit = 15 } = {})
 // still inside WhatsApp's 24-hour window, so a free text with no template.
 // Run every hour by workers/report-reminder. `only`: one contact, now (a test).
 const FOLLOWUP_AFTER_HOURS = 3;
+// How a follow-up is stored among the chat's messages (it answers nothing).
+const FOLLOWUP_QUESTION = "(no answer: follow-up)";
 export async function runFollowups(env, origin, { only = null } = {}) {
   if (!env.MANYCHAT_API_KEY) return { error: "MANYCHAT_API_KEY non impostata", sent: 0 };
   const { results } = await env.CRM_DB.prepare(
@@ -589,8 +595,10 @@ export async function runFollowups(env, origin, { only = null } = {}) {
       LIMIT 20`,
   ).bind(only, `-${FOLLOWUP_AFTER_HOURS} hours`, only).all();
   const tours = results.length ? await activeTours(env) : [];
+  await markBooked(env, results);
   const out = [];
   for (const lead of results) {
+    if (lead.status === "booked") continue;
     const text = followupText(lead, tours, origin);
     let error = null;
     try {
@@ -606,7 +614,7 @@ export async function runFollowups(env, origin, { only = null } = {}) {
     await env.CRM_DB.prepare("UPDATE trip_leads SET followup_sent_at = datetime('now') WHERE id = ?").bind(lead.id).run();
     if (!error) {
       await env.CRM_DB.prepare("INSERT INTO bot_messages (subscriber_id, question, answer, tour_slug, handoff) VALUES (?, ?, ?, ?, 0)")
-        .bind(lead.subscriber_id, "(no answer: follow-up)", text, lead.last_slug ?? null).run();
+        .bind(lead.subscriber_id, FOLLOWUP_QUESTION, text, lead.last_slug ?? null).run();
     }
     out.push({ lead_id: lead.id, name: lead.name, text, error });
   }
@@ -620,9 +628,43 @@ function followupText(lead, tours, origin) {
     return `${hi} Did the guides open okay? 😊 When are you coming to Rome? Send me your dates and I'll tell you which experiences still have free seats.`;
   }
   if (tour) {
-    return `${hi} Still thinking about the ${tour.title}? Here's the page with the free times on your dates, booking takes two minutes: ${tourLink(origin, tour.slug, "followup")}\nAny question, just write here 🙂`;
+    return `${hi} Still thinking about the ${tour.title}? Here's the page with the free times on your dates, booking takes two minutes: ${trackedLink(origin, lead.subscriber_id, tour.slug, "followup")}\nAny question, just write here 🙂`;
   }
   return `${hi} Had a look at the guides? Tell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
+}
+
+// ---- how the chats perform -------------------------------------------------------
+
+// The funnel of the last `days` days, for the CRM: who wrote, got the guide,
+// gave dates and consent, tapped a link, answered the follow-up, booked.
+// Bookings are matched to leads here too (same email or phone), so the
+// numbers don't wait for the daily sequence.
+async function performance(env, days) {
+  const db = env.CRM_DB;
+  const since = `-${Math.min(Math.max(days, 1), 365)} days`;
+  const { results: active } = await db.prepare("SELECT * FROM trip_leads WHERE status = 'active'").all();
+  await markBooked(env, active);
+  const [chats, leads, clicks, byPage, byMessage, booked] = await db.batch([
+    db.prepare(`SELECT count(DISTINCT subscriber_id) AS contacts, count(*) AS messages, sum(handoff) AS handoffs
+      FROM bot_messages WHERE question <> ? AND created_at >= datetime('now', ?)`).bind(FOLLOWUP_QUESTION, since),
+    db.prepare(`SELECT count(*) AS leads, sum(guide_sent_at IS NOT NULL) AS guides, sum(arrival_date IS NOT NULL) AS with_date,
+        sum(marketing_consent) AS consent, sum(followup_sent_at IS NOT NULL) AS followups,
+        sum(followup_sent_at IS NOT NULL AND EXISTS (SELECT 1 FROM bot_messages m WHERE m.subscriber_id = l.subscriber_id
+          AND m.question <> ? AND m.created_at > l.followup_sent_at)) AS followup_replies
+      FROM trip_leads l WHERE created_at >= datetime('now', ?)`).bind(FOLLOWUP_QUESTION, since),
+    db.prepare(`SELECT count(*) AS clicks, count(DISTINCT subscriber_id) AS clickers FROM bot_clicks WHERE created_at >= datetime('now', ?)`).bind(since),
+    db.prepare(`SELECT target, count(*) AS clicks, count(DISTINCT subscriber_id) AS people FROM bot_clicks
+      WHERE created_at >= datetime('now', ?) GROUP BY target ORDER BY clicks DESC`).bind(since),
+    db.prepare(`SELECT campaign, count(*) AS clicks, count(DISTINCT subscriber_id) AS people FROM bot_clicks
+      WHERE created_at >= datetime('now', ?) GROUP BY campaign ORDER BY clicks DESC`).bind(since),
+    db.prepare(`SELECT count(*) AS n, coalesce(sum(b.total_cents), 0) AS total, coalesce(sum(b.paid_cents - b.refunded_cents), 0) AS paid
+      FROM trip_leads l JOIN tour_bookings b ON b.id = l.booking_id
+      WHERE l.created_at >= datetime('now', ?) AND b.status IN ('confirmed', 'requested')`).bind(since),
+  ]);
+  return {
+    days, ...chats.results[0], ...leads.results[0], ...clicks.results[0],
+    pages: byPage.results, messages_tapped: byMessage.results, bookings: booked.results[0],
+  };
 }
 
 // ---- the CRM: /api/crm/bot/* (owner only) ------------------------------------------------
@@ -668,11 +710,12 @@ export async function crmApi(request, env, path) {
     const { results } = await db.prepare(
       `SELECT l.*, b.code AS booking_code, b.title AS booking_title, b.total_cents AS booking_total,
          (SELECT json_group_array(json_object('step', step, 'sent_at', sent_at, 'error', error)) FROM trip_lead_steps WHERE lead_id = l.id) AS steps,
-         (SELECT count(*) FROM bot_messages WHERE subscriber_id = l.subscriber_id) AS chats
+         (SELECT count(*) FROM bot_messages WHERE subscriber_id = l.subscriber_id AND question <> ?) AS chats,
+         (SELECT count(*) FROM bot_clicks WHERE subscriber_id = l.subscriber_id) AS clicks
        FROM trip_leads l LEFT JOIN (SELECT tb.*, t.title FROM tour_bookings tb JOIN tours t ON t.slug = tb.slug) b ON b.id = l.booking_id
        WHERE ${scope} AND (coalesce(l.name, '') || ' ' || coalesce(l.phone, '') || ' ' || coalesce(l.email, '')) LIKE ?
        ORDER BY ${url.searchParams.get("scope") === "past" ? "l.arrival_date DESC" : "l.arrival_date IS NULL, l.arrival_date, l.id DESC"} LIMIT 500`,
-    ).bind(q).all();
+    ).bind(FOLLOWUP_QUESTION, q).all();
     return json(results.map((l) => ({ ...l, steps: JSON.parse(l.steps ?? "[]") })));
   }
   if (what === "leads" && key && method === "PATCH") {
@@ -683,9 +726,13 @@ export async function crmApi(request, env, path) {
   }
   if (what === "settings" && method === "GET") return json({ ...(await botSettings(env)), keys: { anthropic: Boolean(env.ANTHROPIC_API_KEY), manychat: Boolean(env.MANYCHAT_API_KEY), bot: Boolean(env.BOT_KEY) } });
   if (what === "settings" && method === "PUT") return json(await saveSettings(env, await request.json()));
+  if (what === "performance" && method === "GET") return json(await performance(env, Number(url.searchParams.get("days")) || 30));
   if (what === "messages" && method === "GET") {
     const { results } = await db.prepare(
-      `SELECT m.*, l.name, l.phone, l.id AS lead_id FROM bot_messages m LEFT JOIN trip_leads l ON l.subscriber_id = m.subscriber_id
+      `SELECT m.*, l.name, l.phone, l.id AS lead_id,
+         (SELECT count(*) FROM bot_clicks c WHERE c.subscriber_id = m.subscriber_id AND c.created_at >= m.created_at
+            AND c.created_at < coalesce((SELECT min(n.created_at) FROM bot_messages n WHERE n.subscriber_id = m.subscriber_id AND n.id > m.id), '9999')) AS clicks
+       FROM bot_messages m LEFT JOIN trip_leads l ON l.subscriber_id = m.subscriber_id
        ORDER BY m.id DESC LIMIT 200`,
     ).all();
     return json(results);
