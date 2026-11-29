@@ -1,4 +1,4 @@
-// Five schedules: every hour, the WhatsApp follow-ups; every night, fresh metrics for every video; every morning,
+// Run every hour: the WhatsApp follow-ups; every night, fresh metrics for every video; every morning,
 // the day-before emails of tour bookings; every afternoon, the WhatsApp
 // sequence; on the 1st, the
 // reminder "last month's reports are ready, check them and press Manda" (it
@@ -60,17 +60,18 @@ async function whatsappFollowups(env) {
   console.log("whatsapp followups", response.status, (await response.text()).slice(0, 500));
 }
 
-const HOURLY = "30 * * * *";
-const DAILY = "0 3 * * *";
-const MORNING = "0 8 * * *";
-const AFTERNOON = "0 16 * * *";
-
 export default {
+  // One hourly cron (the account's cron triggers are limited): the hour
+  // in UTC picks the jobs.
   async scheduled(event, env) {
-    if (event.cron === HOURLY) return whatsappFollowups(env);
-    if (event.cron === DAILY) return refreshMetrics(env);
-    if (event.cron === MORNING) return tourReminders(env);
-    if (event.cron === AFTERNOON) return whatsappSequence(env);
+    const at = new Date(event.scheduledTime);
+    const hour = at.getUTCHours();
+    // A failed follow-up run must not stop the daily jobs.
+    await whatsappFollowups(env).catch((e) => console.log("whatsapp followups failed", e));
+    if (hour === 3) return refreshMetrics(env);
+    if (hour === 8) return tourReminders(env);
+    if (hour === 16) return whatsappSequence(env);
+    if (hour !== 7 || at.getUTCDate() !== 1) return;
     const now = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(event.scheduledTime).slice(0, 7);
     const [y, m] = now.split("-").map(Number);
     const period = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
