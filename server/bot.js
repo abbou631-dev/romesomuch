@@ -573,7 +573,7 @@ export async function runSequence(env, origin, { dry = false, limit = 15 } = {})
 
 // One nudge to whoever stopped answering: hours after their last message,
 // still inside WhatsApp's 24-hour window, so a free text with no template.
-// Run every hour by workers/report-reminder. `only`: one contact (a test).
+// Run every hour by workers/report-reminder. `only`: one contact, now (a test).
 const FOLLOWUP_AFTER_HOURS = 3;
 export async function runFollowups(env, origin, { only = null } = {}) {
   if (!env.MANYCHAT_API_KEY) return { error: "MANYCHAT_API_KEY non impostata", sent: 0 };
@@ -582,10 +582,10 @@ export async function runFollowups(env, origin, { only = null } = {}) {
        FROM trip_leads l
        JOIN bot_messages m ON m.id = (SELECT max(id) FROM bot_messages WHERE subscriber_id = l.subscriber_id)
       WHERE l.status = 'active' AND l.followup_sent_at IS NULL AND m.handoff = 0
-        AND m.created_at BETWEEN datetime('now', '-22 hours') AND datetime('now', ?)
-        AND (? IS NULL OR l.subscriber_id = ?)
+        AND m.created_at >= datetime('now', '-22 hours')
+        AND (? IS NULL AND m.created_at <= datetime('now', ?) OR l.subscriber_id = ?)
       LIMIT 20`,
-  ).bind(`-${FOLLOWUP_AFTER_HOURS} hours`, only, only).all();
+  ).bind(only, `-${FOLLOWUP_AFTER_HOURS} hours`, only).all();
   const tours = results.length ? await activeTours(env) : [];
   const out = [];
   for (const lead of results) {
