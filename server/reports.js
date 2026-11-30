@@ -50,9 +50,6 @@ const big = (n) => {
 };
 const PLATFORMS = [["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"]];
 
-// The client area's rule of thumb (src/lib/crm/portal.ts): ~1 customer every 5,000 views.
-const VIEWS_PER_CUSTOMER = 5000;
-
 // The monthly recap, in the agency's own style, after a short greeting to
 // `name` (the person emailed, or the venue's contact for WhatsApp). No links
 // to single videos: the client area has those.
@@ -60,6 +57,10 @@ export function reportText(r, origin, name) {
   const m = r.month;
   // Instagram with its Facebook copies, as Instagram shows it (crossposts.js).
   const views = platformViews(r.videos);
+  // Only the platforms the month's videos were on; the total is their sum,
+  // so it matches the lines the client reads below it.
+  const shown = PLATFORMS.filter(([key]) => views.has(key));
+  const total = shown.reduce((sum, [key]) => sum + views.get(key), 0);
   const first = String(name ?? "").trim().split(" ")[0];
   const best = withFacebook(r.videos).sort((a, b) => (b.views ?? 0) - (a.views ?? 0))[0];
   const lines = [
@@ -68,19 +69,15 @@ export function reportText(r, origin, name) {
     `ecco come sono andati i video di ${r.name} a ${monthName(r.period)}:`,
     "",
     `Video pubblicati: ${m.videos}${r.videos_total ? ` (${r.done} di ${r.videos_total} del pacchetto)` : ""}`,
-    `Visualizzazioni tra le varie piattaforme: ${big(m.views)}`,
-    // Reach exists only where the platform reports it (not TikTok).
-    ...(m.reach ? [`Account raggiunti: ${big(m.reach)}`] : []),
+    `Visualizzazioni tra le varie piattaforme: ${big(total)}`,
     `Mi piace: ${big(m.likes)}`,
     `Commenti: ${big(m.comments)}`,
     `Condivisioni: ${big(m.shares)}`,
     `Salvati: ${big(m.saves)}`,
     "----",
-    // Only the platforms the month's videos were on.
-    ...PLATFORMS.filter(([key]) => views.has(key)).map(([key, label]) => `Visualizzazioni ${label}: ${big(views.get(key))}`),
+    ...shown.map(([key, label]) => `Visualizzazioni ${label}: ${big(views.get(key))}`),
     "----",
     ...(best?.views ? [`Video più visto: ${best.title ? `"${best.title}"` : "uno dei video del mese"}, con ${big(best.views)} visualizzazioni`] : []),
-    `Possibili nuovi clienti nel locale: circa ${big(Math.round(m.views / VIEWS_PER_CUSTOMER))} (stima: in media 1 ogni ${big(VIEWS_PER_CUSTOMER)} visualizzazioni)`,
     "",
     ...(r.end_date ? [`Il tuo pacchetto termina a ${monthName(r.end_date.slice(0, 7))}.`, ""] : []),
     `Metriche complete qui: ${origin}/area-clienti/`,
