@@ -618,29 +618,48 @@ export async function runSequence(env, origin, { dry = false, limit = 15 } = {})
 
 // ---- the follow-up ---------------------------------------------------------------
 
-// One nudge to whoever stopped answering: hours after their last message,
-// still inside WhatsApp's 24-hour window, so a free text with no template.
-// Run every hour by workers/report-reminder. `only`: one contact, now (a test).
+// Two nudges to whoever stops answering, free texts with no template: two
+// minutes after the guide if they don't say when they're coming, and hours
+// after their last message, still inside WhatsApp's 24-hour window.
+// Run every minute by workers/report-reminder. `only`: one contact (a test).
 const FOLLOWUP_AFTER_HOURS = 3;
 // How a follow-up is stored among the chat's messages (it answers nothing).
 const FOLLOWUP_QUESTION = "(no answer: follow-up)";
 export async function runFollowups(env, origin, { only = null } = {}) {
   if (!env.MANYCHAT_API_KEY) return { error: "MANYCHAT_API_KEY non impostata", sent: 0 };
-  const { results } = await env.CRM_DB.prepare(
-    `SELECT l.*, m.created_at AS last_at, m.tour_slug AS last_slug, m.handoff AS last_handoff
-       FROM trip_leads l
+  const db = env.CRM_DB;
+  // Quick nudge: the guide went out with "when are you coming?" and two
+  // minutes later nothing came back (opening the link is not an answer).
+  const { results: quiet } = await db.prepare(
+    `SELECT l.*, m.tour_slug AS last_slug FROM trip_leads l
+       JOIN bot_messages m ON m.id = (SELECT max(id) FROM bot_messages WHERE subscriber_id = l.subscriber_id)
+      WHERE l.status = 'active' AND l.nudge_sent_at IS NULL AND l.arrival_date IS NULL AND m.handoff = 0
+        AND l.guide_sent_at IS NOT NULL AND abs(julianday(m.created_at) - julianday(l.guide_sent_at)) < 1.0 / 1440
+        AND m.created_at BETWEEN datetime('now', '-60 minutes') AND datetime('now', ?)
+        AND (? IS NULL OR l.subscriber_id = ?)
+      LIMIT 20`,
+  ).bind(`-${NUDGE_AFTER_MINUTES} minutes`, only, only).all();
+  // The follow-up: hours after their last message, still inside WhatsApp's
+  // 24-hour window.
+  const { results: gone } = await db.prepare(
+    `SELECT l.*, m.created_at AS last_at, m.tour_slug AS last_slug FROM trip_leads l
        JOIN bot_messages m ON m.id = (SELECT max(id) FROM bot_messages WHERE subscriber_id = l.subscriber_id)
       WHERE l.status = 'active' AND l.followup_sent_at IS NULL AND m.handoff = 0
         AND m.created_at >= datetime('now', '-22 hours')
         AND (? IS NULL AND m.created_at <= datetime('now', ?) OR l.subscriber_id = ?)
       LIMIT 20`,
   ).bind(only, `-${FOLLOWUP_AFTER_HOURS} hours`, only).all();
-  const tours = results.length ? await activeTours(env) : [];
-  await markBooked(env, results);
+  const due = [
+    ...quiet.map((lead) => ({ lead, column: "nudge_sent_at", text: nudgeText(lead) })),
+    ...gone.filter((l) => !quiet.some((q) => q.id === l.id)).map((lead) => ({ lead, column: "followup_sent_at" })),
+  ];
+  if (!due.length) return { sent: 0, items: [] };
+  const tours = await activeTours(env);
+  await markBooked(env, due.map((d) => d.lead));
   const out = [];
-  for (const lead of results) {
+  for (const { lead, column, text: fixed } of due) {
     if (lead.status === "booked") continue;
-    const text = followupText(lead, tours, origin);
+    const text = fixed ?? followupText(lead, tours, origin);
     let error = null;
     try {
       await manychat(env, "fb/sending/sendContent", {
@@ -651,16 +670,20 @@ export async function runFollowups(env, origin, { only = null } = {}) {
       error = String(e?.message ?? e).slice(0, 300);
       console.log("followup failed", lead.id, error);
     }
-    // Marked either way: one try per lead, never a second nudge.
-    await env.CRM_DB.prepare("UPDATE trip_leads SET followup_sent_at = datetime('now') WHERE id = ?").bind(lead.id).run();
+    // Marked either way: one try of each kind per lead.
+    await db.prepare(`UPDATE trip_leads SET ${column} = datetime('now') WHERE id = ?`).bind(lead.id).run();
     if (!error) {
-      await env.CRM_DB.prepare("INSERT INTO bot_messages (subscriber_id, question, answer, tour_slug, handoff) VALUES (?, ?, ?, ?, 0)")
+      await db.prepare("INSERT INTO bot_messages (subscriber_id, question, answer, tour_slug, handoff) VALUES (?, ?, ?, ?, 0)")
         .bind(lead.subscriber_id, FOLLOWUP_QUESTION, text, lead.last_slug ?? null).run();
     }
-    out.push({ lead_id: lead.id, name: lead.name, text, error });
+    out.push({ lead_id: lead.id, name: lead.name, kind: column === "nudge_sent_at" ? "nudge" : "followup", text, error });
   }
   return { sent: out.filter((o) => !o.error).length, items: out };
 }
+
+const NUDGE_AFTER_MINUTES = 2;
+const nudgeText = (lead) =>
+  `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊 Just tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
 
 function followupText(lead, tours, origin) {
   const hi = `Hi${lead.name ? ` ${lead.name}` : ""}!`;
@@ -669,7 +692,7 @@ function followupText(lead, tours, origin) {
     return `${hi} How is Rome treating you? 😊 If you'd like a hand with the next days, tell me what you fancy and I'll check what still has free seats.`;
   }
   if (!lead.arrival_date) {
-    return `${hi} Did the guides open okay? 😊 When are you coming to Rome? Send me your dates and I'll tell you which experiences still have free seats.`;
+    return `${hi} Still planning your Rome trip? Tours in Rome fill up quickly: send me your dates and I'll tell you which experiences still have free spots 😊`;
   }
   if (tour) {
     return `${hi} Still thinking about the ${tour.title}? Here's the page with the free times on your dates, booking takes two minutes: ${trackedLink(origin, lead.subscriber_id, tour.slug, "followup")}\nAny question, just write here 🙂`;

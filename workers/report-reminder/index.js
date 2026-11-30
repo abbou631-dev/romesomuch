@@ -1,4 +1,4 @@
-// Run every hour: the WhatsApp follow-ups; at 2:00 UTC the review of the
+// Run every minute: the WhatsApp follow-ups; at 2:00 UTC the review of the
 // day's WhatsApp chats; every night, fresh metrics for every video; every morning,
 // the day-before emails of tour bookings; every afternoon, the WhatsApp
 // sequence; on the 1st, the
@@ -72,13 +72,15 @@ async function whatsappReview(env) {
 }
 
 export default {
-  // One hourly cron (the account's cron triggers are limited): the hour
-  // in UTC picks the jobs.
+  // One cron every minute (the account's cron triggers are limited): the
+  // WhatsApp follow-ups every minute, the rest on the hour, picked by the
+  // hour in UTC.
   async scheduled(event, env) {
     const at = new Date(event.scheduledTime);
     const hour = at.getUTCHours();
     // A failed follow-up run must not stop the daily jobs.
     await whatsappFollowups(env).catch((e) => console.log("whatsapp followups failed", e));
+    if (at.getUTCMinutes() !== 0) return;
     if (hour === 2) return whatsappReview(env);
     if (hour === 3) return refreshMetrics(env);
     if (hour === 8) return tourReminders(env);
