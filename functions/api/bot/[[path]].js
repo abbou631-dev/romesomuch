@@ -4,7 +4,7 @@
 // The logic lives in server/bot.js.
 
 import { json, guarded, same } from "../../../server/common.js";
-import { saveLead, answer, runSequence, runFollowups, fromContact } from "../../../server/bot.js";
+import { saveLead, answer, runSequence, runFollowups, reviewChats, fromContact } from "../../../server/bot.js";
 
 const SHAPES = {
   lead: { ok: false, lead_id: 0, has_date: "", tour_title: "", tour_url: "", tour_price: "", availability: "" },
@@ -20,6 +20,9 @@ export async function onRequest({ request, env, params }) {
   if (what === "sequence") {
     if (!(await keyOk(request, "X-Cron-Key", env.CRON_KEY))) return json({ error: "Accesso richiesto." }, 401);
     return guarded(async () => json(await runSequence(env, origin)));
+  }
+  if (what === "review" && (await keyOk(request, "X-Cron-Key", env.CRON_KEY))) {
+    return guarded(async () => json(await reviewChats(env)));
   }
   if (what === "followup" && (await keyOk(request, "X-Cron-Key", env.CRON_KEY))) {
     return guarded(async () => json(await runFollowups(env, origin)));

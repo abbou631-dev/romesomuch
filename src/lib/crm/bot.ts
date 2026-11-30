@@ -125,14 +125,25 @@ function performancePanel(p: Row) {
   </section>`;
 }
 
+// What the nightly review learned from the chats (server/bot.js reviewChats).
+function lessonsPanel(l: Row) {
+  const list = (l.lessons ?? []) as string[];
+  return `<section class="panel">
+    <div class="panel-head"><h2>Cosa ha imparato dalle chat <small class="mute">${l.updated_at ? `aggiornato ${esc(day(l.updated_at))} alle ${esc(String(l.updated_at).slice(11, 16))} · ${l.chats} chat rilette` : "ogni notte alle 3 rilegge le chat del giorno"}</small></h2></div>
+    ${l.summary ? `<p>${esc(l.summary)}</p>` : ""}
+    ${list.length ? `<ol class="lessons">${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : '<p class="mute">Ancora niente: la prima revisione parte stanotte.</p>'}
+  </section>`;
+}
+
 let settings: Row = {};
 export async function botView(view: HTMLElement) {
-  const [s, preview, messages, perf] = await Promise.all([api<Row>("bot/settings"), api<Row>("bot/preview"), api<Row[]>("bot/messages"), api<Row>(`bot/performance?days=${period}`)]);
+  const [s, preview, messages, perf, lessons] = await Promise.all([api<Row>("bot/settings"), api<Row>("bot/preview"), api<Row[]>("bot/messages"), api<Row>(`bot/performance?days=${period}`), api<Row>("bot/lessons")]);
   settings = s;
   const flowsSet = Object.values(s.flows as Record<string, string>).filter(Boolean).length;
   view.innerHTML = `${head("Bot WhatsApp", '<button class="btn primary" data-bot-settings>Impostazioni</button>',
     "Risponde da solo alle domande su WhatsApp e manda i messaggi della sequenza. Prezzi, orari e posti li legge dal CRM, il resto dalle pagine del sito e dalle FAQ.")}
     ${performancePanel(perf)}
+    ${lessonsPanel(lessons)}
     <section class="panel">
       <div class="panel-head"><h2>Stato</h2></div>
       <ul class="checklist">
