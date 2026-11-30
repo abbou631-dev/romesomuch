@@ -395,7 +395,8 @@ export async function answer(env, origin, body, { save = true } = {}) {
     const p = result.profile ?? {};
     const saved = await upsertLead(env, subscriber, {
       name: body.name, phone: body.phone, email: body.email, language: body.language,
-      arrival_date: isDate(p.arrival_date) && p.arrival_date >= today() ? p.arrival_date : null,
+      // A past arrival counts while they are still in Rome (arrival + nights).
+      arrival_date: isDate(p.arrival_date) && addDays(p.arrival_date, p.nights || 0) >= today() ? p.arrival_date : null,
       nights: p.nights || null, party: p.party, interest: p.interest, marketing_consent: p.marketing_consent,
     });
     if (sendGuide) await db.prepare("UPDATE trip_leads SET guide_sent_at = datetime('now') WHERE id = ?").bind(saved.id).run();
@@ -624,6 +625,9 @@ export async function runFollowups(env, origin, { only = null } = {}) {
 function followupText(lead, tours, origin) {
   const hi = `Hi${lead.name ? ` ${lead.name}` : ""}!`;
   const tour = tours.find((t) => t.slug === lead.last_slug);
+  if (lead.arrival_date && lead.arrival_date <= today()) {
+    return `${hi} How is Rome treating you? 😊 If you'd like a hand with the next days, tell me what you fancy and I'll check what still has free seats.`;
+  }
   if (!lead.arrival_date) {
     return `${hi} Did the guides open okay? 😊 When are you coming to Rome? Send me your dates and I'll tell you which experiences still have free seats.`;
   }
