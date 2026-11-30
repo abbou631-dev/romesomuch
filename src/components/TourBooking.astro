@@ -452,7 +452,7 @@ const { slug, title, maxGuests = null } = Astro.props;
       try {
         const r = await api("hold", {
           tour: slug, date: state.date, time: state.time, guests: state.guests,
-          name: name.value.trim(), email: mail.value.trim(), phone: `${cc.value} ${tel.value.trim()}`, whatsapp: state.wa, notes: note.value.trim(), participants: part.value.trim(), source: src.value, promo: state.promo?.code ?? "", extras: [...state.extras], gift: state.gift?.code ?? "",
+          name: name.value.trim(), email: mail.value.trim(), phone: `${cc.value} ${tel.value.trim()}`, whatsapp: state.wa, notes: note.value.trim(), participants: part.value.trim(), source: src.value, promo: state.promo?.code ?? "", extras: [...state.extras], gift: state.gift?.code ?? "", visit: (() => { try { return sessionStorage.getItem("rsm-visit") ?? ""; } catch { return ""; } })(),
         });
         state.code = r.code;
         if (r.free) { finish(r.order); return; }

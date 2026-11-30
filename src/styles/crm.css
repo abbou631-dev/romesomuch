@@ -516,6 +516,7 @@ body.crm-home { display: block; background: var(--wash); }
 .pf-online { background: #1f9d55; }
 .pf-other { background: #8a6d3b; }
 .pf-none { background: #b5b5b5; }
+.pf-ai { background: #6d28d9; }
 td .pf { margin-top: 4px; }
 .sources h3 { margin: 0 0 10px; font-size: 14px; }
 .sources .grid2 > div { margin-bottom: 8px; }

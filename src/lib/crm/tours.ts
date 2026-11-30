@@ -5,7 +5,7 @@
 // reached Stripe; the balance goes to the operator on the day.
 
 import { type Field, type Row, apiFor, say, form, esc, eur, day, today, head, kpi, table, stackTables, badge } from "./ui";
-import { SOURCES } from "../../../server/tour-sources.js";
+import { AI_VISITS, SOURCES, VISITS } from "../../../server/tour-sources.js";
 import { cancelPolicy, refundShare } from "../../../server/tour-policy.js";
 import { leadsView, botView, bindBot, loadLeadsForTest } from "./bot";
 
@@ -52,6 +52,22 @@ function sourcesPanel(title: string, rows: Row[]) {
   return `<div><h3>${title} <small class="mute">${total} prenotazioni</small></h3>${rows.map((r) => {
     const pct = Math.round((r.n / total) * 100);
     return `<div class="src-row">${sourceTag(r.key)}<span class="src-bar"><i class="pf-${r.key}" style="width:${pct}%"></i></span><span class="src-n">${r.n} · ${pct}%</span></div>`;
+  }).join("")}</div>`;
+}
+
+// Where the visit came from, read by the site: AI assistants in violet, the
+// rest grey. Shown next to "Ci ha conosciuti", which is what the guest says.
+const visitTag = (key?: string | null) =>
+  key ? `<span class="pf ${AI_VISITS.includes(key) ? "pf-ai" : "pf-none"}">${esc((VISITS as Record<string, string>)[key] ?? key)}</span>` : "—";
+function visitsPanel(title: string, rows: Row[]) {
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  if (!total) return `<div><h3>${title}</h3><p class="empty">Ancora nessun dato: si raccoglie dal 30 novembre 2026.</p></div>`;
+  const ai = rows.filter((r) => AI_VISITS.includes(r.key));
+  const aiN = ai.reduce((a, r) => a + r.n, 0);
+  const aiValue = ai.reduce((a, r) => a + r.value, 0);
+  return `<div><h3>${title} <small class="mute">${total} prenotazioni · da AI ${aiN} (${eur(aiValue)})</small></h3>${rows.map((r) => {
+    const pct = Math.round((r.n / total) * 100);
+    return `<div class="src-row">${visitTag(r.key)}<span class="src-bar"><i class="${AI_VISITS.includes(r.key) ? "pf-ai" : "pf-none"}" style="width:${pct}%"></i></span><span class="src-n">${r.n} · ${eur(r.value)}</span></div>`;
   }).join("")}</div>`;
 }
 
@@ -121,6 +137,9 @@ async function bookingsView() {
     <p class="sub sold">Tour venduti questo mese: <strong>${sum.sold_month}</strong> · valore dei tour ${eur(sum.sold_month_value)}</p>
     <section class="panel sources"><h2>Come ci hanno conosciuti</h2>
       <div class="grid2">${sourcesPanel("Questo mese", sum.sources)}${sourcesPanel("Da sempre", sum.sources_all)}</div>
+    </section>
+    <section class="panel sources"><h2>Da dove arrivano sul sito <small class="mute">(ChatGPT, Google, Instagram…: letto dal sito, non chiesto)</small></h2>
+      <div class="grid2">${visitsPanel("Questo mese", sum.visits ?? [])}${visitsPanel("Da sempre", sum.visits_all ?? [])}</div>
     </section>
     <nav class="months" aria-label="Elenco">${Object.entries(SCOPES).map(([k, l]) =>
       `<button type="button" data-scope="${k}" class="${k === scope ? "on" : ""}">${l}${k === "requested" && sum.requested_n ? ` (${sum.requested_n})` : ""}</button>`).join("")}</nav>
@@ -279,6 +298,7 @@ async function bookingView(id: number) {
           ${b.extras ? `<dt>Extra</dt><dd>${extrasList(b.extras).map((x) => `${esc(x.name)} (${eur(x.price_cents)})`).join(", ")}</dd>` : ""}
           ${b.participants ? `<dt>Partecipanti</dt><dd>${esc(b.participants).replace(/\n/g, "<br />")}</dd>` : ""}
           <dt>Ci ha conosciuti</dt><dd>${sourceTag(b.source)}</dd>
+          <dt>Arrivato da</dt><dd>${visitTag(b.visit_source)}${b.landing_page ? ` <small class="mute">prima pagina ${esc(b.landing_page)}</small>` : ""}</dd>
           ${b.notes ? `<dt>Note</dt><dd>${esc(b.notes)}</dd>` : ""}
         </dl>
       </section>

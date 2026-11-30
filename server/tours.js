@@ -6,7 +6,7 @@
 import { Invalid, json, today, hmac, same } from "./common.js";
 import { mail } from "./access.js";
 import { stripe } from "./stripe.js";
-import { SOURCES } from "./tour-sources.js";
+import { SOURCES, VISITS } from "./tour-sources.js";
 import { guestEmail, EMAIL_KINDS, ticketUrl, FROM, dueOnDay } from "./tour-emails.js";
 import { holdGift, confirmGift, giftUrl, GIFT_CODE } from "./gift-cards.js";
 import { ticketHtml } from "./tour-ticket.js";
@@ -211,6 +211,7 @@ const notifyOwner = (env, b, origin) => mail(env, {
     ...(b.extras ? [`Extra: ${parseExtras(b.extras).map((x) => `${x.name} (${euro(x.price_cents)})`).join(", ")}`] : []),
     ...(b.notes ? [`Note: ${b.notes}`] : []),
     `Ci ha conosciuti: ${SOURCES[b.source] ?? "—"}`,
+    ...(b.visit_source ? [`Arrivato sul sito da: ${VISITS[b.visit_source] ?? b.visit_source}${b.landing_page ? ` (prima pagina ${b.landing_page})` : ""}`] : []),
     "",
     ...(b.promo_code ? [`Codice sconto: ${b.promo_code} (−${euro(b.discount_cents)})`] : []),
     ...(b.gift_cents > 0 ? [`Gift card ${b.gift_code}: −${euro(b.gift_cents)} (già incassati con la gift card)`] : []),
@@ -326,6 +327,10 @@ async function hold(env, origin, body) {
   const participants = String(body.participants ?? "").trim().slice(0, 2000) || null;
   if (tour.verify && (participants ?? "").length < 5) throw new Invalid("missing_fields");
   const source = String(body.source ?? "");
+  // "chatgpt|/journal/x/" from the site; anything else is dropped, never trusted.
+  const [visitKey, landing] = String(body.visit ?? "").split("|");
+  const visitSource = VISITS[visitKey] ? visitKey : null;
+  const landingPage = visitSource && /^\/[\w\-./]{0,199}$/.test(landing ?? "") ? landing : null;
   const whatsapp = { 1: 1, 0: 0 }[String(body.whatsapp)];
   if (whatsapp === undefined) throw new Invalid("missing_fields");
   if (!SOURCES[source]) throw new Invalid("missing_fields");
@@ -362,12 +367,12 @@ async function hold(env, origin, body) {
   // The seat check and the insert are one statement, so two people cannot
   // both take the last seats.
   const { meta } = await env.CRM_DB.prepare(
-    `INSERT INTO tour_bookings (code, slug, date, time, guests, name, email, phone, whatsapp, notes, participants, source, total_cents, deposit_cents, promo_code, discount_cents, ticket_token, extras, gift_code, gift_cents)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO tour_bookings (code, slug, date, time, guests, name, email, phone, whatsapp, notes, participants, source, total_cents, deposit_cents, promo_code, discount_cents, ticket_token, extras, gift_code, gift_cents, visit_source, landing_page)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
      WHERE (SELECT ${usedSql(tour)} FROM tour_bookings WHERE slug = ? AND date = ? ${slotSql(tour)} AND ${HOLD}) + ? <= ?
        AND (SELECT count(*) FROM tour_bookings WHERE promo_code = ? AND ${HOLD}) < ?
        AND (? = 0 OR (SELECT ${giftLeft} FROM gift_cards g WHERE g.code = ?) >= ?)`,
-  ).bind(code, tour.slug, date, time, guests, name, email, phone, whatsapp, notes, participants, source, total, deposit, promo?.code ?? null, discount, newToken(), extras.length ? JSON.stringify(extras) : null, gift?.code ?? null, giftUse,
+  ).bind(code, tour.slug, date, time, guests, name, email, phone, whatsapp, notes, participants, source, total, deposit, promo?.code ?? null, discount, newToken(), extras.length ? JSON.stringify(extras) : null, gift?.code ?? null, giftUse, visitSource, landingPage,
     tour.slug, date, ...slotBind(tour, time), need(tour, guests), tour.capacity, promo?.code ?? null, promo?.max_uses ?? 1e9,
     giftUse, gift?.code ?? null, giftUse).run();
   if (!meta.changes) throw new Invalid(giftUse ? "slot_full_or_gift" : "slot_full");
@@ -586,11 +591,17 @@ async function summary(env) {
       FROM tour_bookings WHERE ${PAID} ? GROUP BY slug`).bind(month).all(),
     sourcesFor("%"),
   ]);
+  // Where the paying visits arrived from, read by the site (not asked).
+  const visitsFor = (period) => env.CRM_DB.prepare(`SELECT visit_source AS v, count(*) AS n, coalesce(sum(total_cents), 0) AS value FROM tour_bookings WHERE ${PAID} ? AND visit_source IS NOT NULL GROUP BY visit_source ORDER BY n DESC`).bind(period).all();
+  const [{ results: visits }, { results: visitsAll }] = await Promise.all([visitsFor(month), visitsFor("%")]);
+  const visitRows = (rows) => rows.map((r) => ({ key: r.v, label: VISITS[r.v] ?? r.v, n: r.n, value: r.value }));
   const sourceRows = (rows) => rows.map((r) => ({ key: SOURCES[r.source] ? r.source : "none", label: SOURCES[r.source] ?? "Non indicato", n: r.n }));
   return {
     ...row,
     sources: sourceRows(sources),
     sources_all: sourceRows(sourcesAll),
+    visits: visitRows(visits),
+    visits_all: visitRows(visitsAll),
     by_tour: Object.fromEntries(byTour.map((r) => [r.slug, { n: r.n, deposits: r.deposits }])),
   };
 }

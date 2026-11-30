@@ -82,6 +82,28 @@ const identity = Astro.url.pathname === "/" && JSON.stringify([
       window.rsmQ = [];
       window.rsmTrack = (name, params) => window.rsmQ.push(["track", name, params]);
       window.rsmIdentify = (person) => window.rsmQ.push(["identify", person]);
+      // Where this visit came from, decided on its first page and kept for the
+      // tab's session only, so a booking can say "arrived from ChatGPT".
+      // No cookie, no id: one word and the landing path. Keys: VISITS in
+      // server/tour-sources.js.
+      try {
+        if (!sessionStorage.getItem("rsm-visit")) {
+          const utm = (new URLSearchParams(location.search).get("utm_source") || "").toLowerCase();
+          let host = "";
+          try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch {}
+          if (host === location.hostname.replace(/^www\./, "")) host = "";
+          const s = utm + " " + host;
+          const rules = [
+            ["chatgpt", /chatgpt|openai/], ["perplexity", /perplexity/], ["gemini", /gemini|bard\./],
+            ["copilot", /copilot/], ["claude", /claude/], ["google", /(^| )google\.|googlesyndication|^google /],
+            ["bing", /bing\./], ["instagram", /instagram|^ig /], ["tiktok", /tiktok/], ["facebook", /facebook|fb\.|^fb /],
+            ["whatsapp", /whatsapp|wa\.me/], ["youtube", /youtube|youtu\.be/],
+          ];
+          const hit = rules.find(([, re]) => re.test(s));
+          const key = hit ? hit[0] : s.trim() ? "other" : "direct";
+          sessionStorage.setItem("rsm-visit", key + "|" + location.pathname.slice(0, 200));
+        }
+      } catch {}
     </script>
   </head>
   <body>

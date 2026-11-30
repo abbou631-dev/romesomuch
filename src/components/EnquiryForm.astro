@@ -38,6 +38,7 @@ const { kind, fields, submit, hidden = {} } = Astro.props;
       page arrives with no idea what it is about. */}
   <input type="hidden" name="page" value="" />
   <input type="hidden" name="lastViewed" value="" />
+  <input type="hidden" name="visit" value="" />
 
   {fields.map(({ name, label, type = "text", required, help, min, weekendsOnly, options, placeholder }) => type === "checkbox" ? (
     // A statement the sender agrees to: the box sits beside its sentence.
@@ -107,6 +108,10 @@ const { kind, fields, submit, hidden = {} } = Astro.props;
       } catch {
         last.value = "";
       }
+    }
+    const visit = form.querySelector<HTMLInputElement>("input[name=visit]");
+    if (visit) {
+      try { visit.value = sessionStorage.getItem("rsm-visit") ?? ""; } catch { /* optional context */ }
     }
 
     const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;

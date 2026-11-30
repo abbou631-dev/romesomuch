@@ -67,7 +67,7 @@ const FORMS = {
 // Context every form carries without the sender typing it: the page the message
 // was sent from, and the last experience they had opened. Kept apart from the
 // declared fields so no form has to list them.
-const CONTEXT = ["page", "lastViewed"];
+const CONTEXT = ["page", "lastViewed", "visit"];
 
 const LABELS = {
   experience: "Experience",
@@ -109,6 +109,7 @@ const LABELS = {
   topic: "Reason",
   page: "Sent from",
   lastViewed: "Last experience they opened",
+  visit: "Arrived on the site from (source|first page)",
 };
 
 // Long enough for anything a person writes, short enough that nobody can post a novel.

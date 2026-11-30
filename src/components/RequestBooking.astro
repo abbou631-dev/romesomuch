@@ -24,6 +24,7 @@ const codes = phoneCodes;
     <input type="hidden" name="whatsapp" value="" />
     <input type="hidden" name="page" value="" />
     <input type="hidden" name="lastViewed" value="" />
+    <input type="hidden" name="visit" value="" />
     <label class="rq-trap" aria-hidden="true">Leave this empty<input type="text" name="website_url" tabindex="-1" autocomplete="off" /></label>
 
     <section class="rq-sec">
@@ -183,7 +184,7 @@ const codes = phoneCodes;
       if (!valid()) return;
       sync();
       hidden("page").value = location.pathname;
-      try { hidden("lastViewed").value = sessionStorage.getItem("rsm-last") ?? ""; } catch { /* optional context */ }
+      try { hidden("lastViewed").value = sessionStorage.getItem("rsm-last") ?? ""; hidden("visit").value = sessionStorage.getItem("rsm-visit") ?? ""; } catch { /* optional context */ }
       btn.disabled = true; btn.textContent = "Sending…"; err.hidden = true;
       try {
         const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
