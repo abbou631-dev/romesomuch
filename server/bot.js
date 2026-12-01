@@ -650,22 +650,20 @@ export async function runFollowups(env, origin, { only = null } = {}) {
       LIMIT 20`,
   ).bind(only, `-${FOLLOWUP_AFTER_HOURS} hours`, only).all();
   const due = [
-    ...quiet.map((lead) => ({ lead, column: "nudge_sent_at", text: nudgeText(lead), messages: nudgeMessages(origin, lead) })),
+    ...quiet.map((lead) => ({ lead, column: "nudge_sent_at", text: nudgeText(lead) })),
     ...gone.filter((l) => !quiet.some((q) => q.id === l.id)).map((lead) => ({ lead, column: "followup_sent_at" })),
   ];
   if (!due.length) return { sent: 0, items: [] };
   const tours = await activeTours(env);
   await markBooked(env, due.map((d) => d.lead));
   const out = [];
-  for (const { lead, column, text: fixed, messages } of due) {
+  for (const { lead, column, text: fixed } of due) {
     if (lead.status === "booked") continue;
     const text = fixed ?? followupText(lead, tours, origin);
     let error = null;
     try {
-      await manychat(env, "fb/sending/sendContent", {
-        subscriber_id: Number(lead.subscriber_id) || lead.subscriber_id,
-        data: { version: "v2", content: { type: "whatsapp", messages: messages ?? [{ type: "text", text }] } },
-      });
+      if (column === "nudge_sent_at") await sendVoice(env, lead.subscriber_id);
+      await sendText(env, lead.subscriber_id, text);
     } catch (e) {
       error = String(e?.message ?? e).slice(0, 300);
       console.log("followup failed", lead.id, error);
@@ -682,11 +680,20 @@ export async function runFollowups(env, origin, { only = null } = {}) {
 }
 
 const NUDGE_AFTER_MINUTES = 2;
-// The nudge opens with Younes's voice message (public/audio/), then the
-// same words as a line of text for whoever can't listen right now.
-const NUDGE_AUDIO = "/audio/rsm-followup.m4a";
-// Audio is off: ManyChat accepted it but nothing reached the phone (1 Dec).
-const nudgeMessages = (origin, lead) => [{ type: "text", text: nudgeText(lead) }];
+// The nudge opens with Younes's voice message. WhatsApp drops audio sent as
+// API content, so the voice lives in a ManyChat automation ("Bot nudge voice
+// (API)", one audio block) that the bot starts; the text follows it for
+// whoever can't listen right now. A failed voice doesn't stop the text.
+const NUDGE_VOICE_FLOW = "content20261201110247_516369";
+async function sendVoice(env, subscriber) {
+  await manychat(env, "fb/sending/sendFlow", { subscriber_id: Number(subscriber) || subscriber, flow_ns: NUDGE_VOICE_FLOW })
+    .catch((e) => console.log("nudge voice failed", subscriber, String(e?.message ?? e)));
+}
+const sendText = (env, subscriber, text) =>
+  manychat(env, "fb/sending/sendContent", {
+    subscriber_id: Number(subscriber) || subscriber,
+    data: { version: "v2", content: { type: "whatsapp", messages: [{ type: "text", text }] } },
+  });
 const nudgeText = (lead) =>
   `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊\n\nJust tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
 
@@ -709,20 +716,13 @@ function followupText(lead, tours, origin) {
 }
 
 // The nudge as it goes out, sent now to one contact (a test from the bot key).
-// `only`: send just one kind of message ("audio", "file", "text"), to see
-// which ones WhatsApp delivers.
+// `only: "voice"` sends just the voice message.
 export async function previewNudge(env, origin, subscriber, only) {
   const lead = await env.CRM_DB.prepare("SELECT * FROM trip_leads WHERE subscriber_id = ?").bind(subscriber).first();
   if (!lead) throw new Invalid("Contatto non trovato.");
-  const url = `${origin}${NUDGE_AUDIO}`;
-  const messages = only === "file" ? [{ type: "file", url }]
-    : only === "audio" ? [{ type: "audio", url }]
-    : only === "text" ? [{ type: "text", text: nudgeText(lead) }]
-    : nudgeMessages(origin, lead);
-  return await manychat(env, "fb/sending/sendContent", {
-    subscriber_id: Number(subscriber) || subscriber,
-    data: { version: "v2", content: { type: "whatsapp", messages } },
-  });
+  await manychat(env, "fb/sending/sendFlow", { subscriber_id: Number(subscriber) || subscriber, flow_ns: NUDGE_VOICE_FLOW });
+  if (only !== "voice") await sendText(env, subscriber, nudgeText(lead));
+  return { ok: true };
 }
 
 // ---- learning from the chats -----------------------------------------------------
