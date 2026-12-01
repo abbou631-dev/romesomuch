@@ -685,10 +685,8 @@ const NUDGE_AFTER_MINUTES = 2;
 // The nudge opens with Younes's voice message (public/audio/), then the
 // same words as a line of text for whoever can't listen right now.
 const NUDGE_AUDIO = "/audio/rsm-followup.m4a";
-const nudgeMessages = (origin, lead) => [
-  { type: "audio", url: `${origin}${NUDGE_AUDIO}` },
-  { type: "text", text: nudgeText(lead) },
-];
+// Audio is off: ManyChat accepted it but nothing reached the phone (1 Dec).
+const nudgeMessages = (origin, lead) => [{ type: "text", text: nudgeText(lead) }];
 const nudgeText = (lead) =>
   `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊\n\nJust tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
 
