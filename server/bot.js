@@ -695,7 +695,7 @@ const sendText = (env, subscriber, text) =>
     data: { version: "v2", content: { type: "whatsapp", messages: [{ type: "text", text }] } },
   });
 const nudgeText = (lead) =>
-  `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊\n\nJust tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
+  `${lead.name ? `${lead.name}, ` : ""}when are you coming to Rome, and for how many nights? 😊\n\nSend me your dates and I'll tell you what still has free spots, tours here fill up fast.`;
 
 function followupText(lead, tours, origin) {
   const hi = `Hi${lead.name ? ` ${lead.name}` : ""}!`;
@@ -712,7 +712,7 @@ function followupText(lead, tours, origin) {
   if (lead.last_slug === "all") {
     return `${hi} Had a chance to look at our experiences?\n\nTours in Rome fill up quickly: tell me which one you're interested in and I'll send you the link to book 😊`;
   }
-  return `${hi} Had a look at the guides?\n\nTell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
+  return `${hi} Planning your days in Rome?\n\nTell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
 }
 
 // The nudge as it goes out, sent now to one contact (a test from the bot key).
