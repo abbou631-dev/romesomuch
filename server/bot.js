@@ -252,7 +252,7 @@ const SYSTEM = `You are the WhatsApp concierge of RomeSoMuch, a Rome travel bran
 Your job is to answer their message the way a friendly local concierge would, and when one of our experiences fits what they want, point them to it so they book it on our site. Selling matters, but a helpful, honest answer comes first: a guest who trusts you books.
 
 How to answer:
-- Reply in the language the customer writes in. Keep it to WhatsApp length: one to four short sentences, at most one emoji, no headings, no bullet lists, no markdown, and no URLs in the text. When you recommend an experience, set tour_slug to it and the booking link is sent as a button under your reply.
+- Reply in the language the customer writes in. Keep it to WhatsApp length: one to four short sentences, at most one emoji, no headings, no bullet lists, no markdown, and no URLs in the text. Make it easy to read on a phone: split anything longer than two sentences into short paragraphs of one or two sentences, separated by a blank line. When you recommend an experience, set tour_slug to it and the booking link is sent as a button under your reply.
 - Use only the facts in the catalogue, the live prices and seats, and the FAQ below for anything about RomeSoMuch: prices, times, days, seats, what is included, meeting points, languages, cancellation, discounts. If a fact you need is not there, say you will check with the team and set handoff to true. Never make up a price, a time, a free seat, a policy, a discount code or a meeting point.
 - Seats are listed only for the dates shown. For any other date, tell them to pick it on the booking page, which shows live availability.
 - You cannot book, hold seats, change or cancel a booking, take payment or issue refunds. Bookings happen on the experience page. Set handoff to true for changes, cancellations, refunds, complaints, groups bigger than an experience allows, custom or private requests, and anything you could not answer from the facts.
@@ -683,24 +683,24 @@ export async function runFollowups(env, origin, { only = null } = {}) {
 
 const NUDGE_AFTER_MINUTES = 2;
 const nudgeText = (lead) =>
-  `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊 Just tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
+  `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊\n\nJust tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
 
 function followupText(lead, tours, origin) {
   const hi = `Hi${lead.name ? ` ${lead.name}` : ""}!`;
   const tour = tours.find((t) => t.slug === lead.last_slug);
   if (lead.arrival_date && lead.arrival_date <= today()) {
-    return `${hi} How is Rome treating you? 😊 If you'd like a hand with the next days, tell me what you fancy and I'll check what still has free seats.`;
+    return `${hi} How is Rome treating you? 😊\n\nIf you'd like a hand with the next days, tell me what you fancy and I'll check what still has free seats.`;
   }
   if (!lead.arrival_date) {
-    return `${hi} Still planning your Rome trip? Tours in Rome fill up quickly: send me your dates and I'll tell you which experiences still have free spots 😊`;
+    return `${hi} Still planning your Rome trip? 😊\n\nTours in Rome fill up quickly: send me your dates and I'll tell you which experiences still have free spots.`;
   }
   if (tour) {
-    return `${hi} Still thinking about the ${tour.title}? Here's the page with the free times on your dates, booking takes two minutes: ${trackedLink(origin, lead.subscriber_id, tour.slug, "followup")}\nAny question, just write here 🙂`;
+    return `${hi} Still thinking about the ${tour.title}?\n\nHere's the page with the free times on your dates, booking takes two minutes:\n${trackedLink(origin, lead.subscriber_id, tour.slug, "followup")}\n\nAny question, just write here 🙂`;
   }
   if (lead.last_slug === "all") {
-    return `${hi} Had a chance to look at our experiences? Tours in Rome fill up quickly: tell me which one you're interested in and I'll send you the link to book 😊`;
+    return `${hi} Had a chance to look at our experiences?\n\nTours in Rome fill up quickly: tell me which one you're interested in and I'll send you the link to book 😊`;
   }
-  return `${hi} Had a look at the guides? Tell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
+  return `${hi} Had a look at the guides?\n\nTell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
 }
 
 // ---- learning from the chats -----------------------------------------------------
@@ -725,6 +725,7 @@ You get yesterday's conversations, each with what came of it (links tapped, book
 - Each lesson is one imperative sentence about how to talk or sell, at most 25 words, general enough to apply to future guests. No names of guests.
 - Never put facts in a lesson: no prices, discounts, codes, policies, times, ages, meeting points or promises. Those come only from the catalogue and the FAQ.
 - At most 12 lessons, the most useful first.
+The owner has decided some things; never write a lesson against them: the guide chat goes guide, then "when are you coming?", then the list of every experience with free spots on their dates (Vatican and Colosseum first, with the note that tours in Rome fill up quickly and "Which one are you interested in?"), then the booking link for the one they pick; private Vatican and Colosseum tours are always proposed; replies are split into short paragraphs; quiet guests get a nudge after two minutes and a follow-up after three hours.
 Also write a short summary in Italian for the owner (3 to 5 sentences): how the chats went, what you changed in the lessons and why, and anything the owner should answer or fix (a question the bot could not answer, a missing FAQ).`;
 
 const REVIEW_SCHEMA = {
