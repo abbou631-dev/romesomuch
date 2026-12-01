@@ -650,21 +650,21 @@ export async function runFollowups(env, origin, { only = null } = {}) {
       LIMIT 20`,
   ).bind(only, `-${FOLLOWUP_AFTER_HOURS} hours`, only).all();
   const due = [
-    ...quiet.map((lead) => ({ lead, column: "nudge_sent_at", text: nudgeText(lead) })),
+    ...quiet.map((lead) => ({ lead, column: "nudge_sent_at", text: nudgeText(lead), messages: nudgeMessages(origin, lead) })),
     ...gone.filter((l) => !quiet.some((q) => q.id === l.id)).map((lead) => ({ lead, column: "followup_sent_at" })),
   ];
   if (!due.length) return { sent: 0, items: [] };
   const tours = await activeTours(env);
   await markBooked(env, due.map((d) => d.lead));
   const out = [];
-  for (const { lead, column, text: fixed } of due) {
+  for (const { lead, column, text: fixed, messages } of due) {
     if (lead.status === "booked") continue;
     const text = fixed ?? followupText(lead, tours, origin);
     let error = null;
     try {
       await manychat(env, "fb/sending/sendContent", {
         subscriber_id: Number(lead.subscriber_id) || lead.subscriber_id,
-        data: { version: "v2", content: { type: "whatsapp", messages: [{ type: "text", text }] } },
+        data: { version: "v2", content: { type: "whatsapp", messages: messages ?? [{ type: "text", text }] } },
       });
     } catch (e) {
       error = String(e?.message ?? e).slice(0, 300);
@@ -682,6 +682,13 @@ export async function runFollowups(env, origin, { only = null } = {}) {
 }
 
 const NUDGE_AFTER_MINUTES = 2;
+// The nudge opens with Younes's voice message (public/audio/), then the
+// same words as a line of text for whoever can't listen right now.
+const NUDGE_AUDIO = "/audio/rsm-followup.m4a";
+const nudgeMessages = (origin, lead) => [
+  { type: "audio", url: `${origin}${NUDGE_AUDIO}` },
+  { type: "text", text: nudgeText(lead) },
+];
 const nudgeText = (lead) =>
   `${lead.name ? `${lead.name}, ` : ""}did the guides open okay? 😊\n\nJust tell me when you're coming to Rome and for how many nights, and I'll send you what still has free spots on your dates.`;
 
@@ -701,6 +708,17 @@ function followupText(lead, tours, origin) {
     return `${hi} Had a chance to look at our experiences?\n\nTours in Rome fill up quickly: tell me which one you're interested in and I'll send you the link to book 😊`;
   }
   return `${hi} Had a look at the guides?\n\nTell me what you love most (food, Vespa and views, art and history, hands-on classes) and I'll find what still has seats while you're in Rome 😊`;
+}
+
+// The nudge as it goes out, sent now to one contact (a test from the bot key).
+export async function previewNudge(env, origin, subscriber) {
+  const lead = await env.CRM_DB.prepare("SELECT * FROM trip_leads WHERE subscriber_id = ?").bind(subscriber).first();
+  if (!lead) throw new Invalid("Contatto non trovato.");
+  await manychat(env, "fb/sending/sendContent", {
+    subscriber_id: Number(subscriber) || subscriber,
+    data: { version: "v2", content: { type: "whatsapp", messages: nudgeMessages(origin, lead) } },
+  });
+  return { ok: true };
 }
 
 // ---- learning from the chats -----------------------------------------------------
