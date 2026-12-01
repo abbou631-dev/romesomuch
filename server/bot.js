@@ -711,14 +711,20 @@ function followupText(lead, tours, origin) {
 }
 
 // The nudge as it goes out, sent now to one contact (a test from the bot key).
-export async function previewNudge(env, origin, subscriber) {
+// `only`: send just one kind of message ("audio", "file", "text"), to see
+// which ones WhatsApp delivers.
+export async function previewNudge(env, origin, subscriber, only) {
   const lead = await env.CRM_DB.prepare("SELECT * FROM trip_leads WHERE subscriber_id = ?").bind(subscriber).first();
   if (!lead) throw new Invalid("Contatto non trovato.");
-  await manychat(env, "fb/sending/sendContent", {
+  const url = `${origin}${NUDGE_AUDIO}`;
+  const messages = only === "file" ? [{ type: "file", url }]
+    : only === "audio" ? [{ type: "audio", url }]
+    : only === "text" ? [{ type: "text", text: nudgeText(lead) }]
+    : nudgeMessages(origin, lead);
+  return await manychat(env, "fb/sending/sendContent", {
     subscriber_id: Number(subscriber) || subscriber,
-    data: { version: "v2", content: { type: "whatsapp", messages: nudgeMessages(origin, lead) } },
+    data: { version: "v2", content: { type: "whatsapp", messages } },
   });
-  return { ok: true };
 }
 
 // ---- learning from the chats -----------------------------------------------------

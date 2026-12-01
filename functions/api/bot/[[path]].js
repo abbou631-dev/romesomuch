@@ -35,7 +35,7 @@ export async function onRequest({ request, env, params }) {
   if (what === "lead") return guarded(async () => json(await saveLead(env, origin, body)));
   if (what === "answer") return guarded(async () => json(await answer(env, origin, body)));
   // With the bot key: the follow-up for one contact only, to test it.
-  if (what === "nudge-preview" && body.subscriber_id) return guarded(async () => json(await previewNudge(env, origin, String(body.subscriber_id))));
+  if (what === "nudge-preview" && body.subscriber_id) return guarded(async () => json(await previewNudge(env, origin, String(body.subscriber_id), body.only)));
   if (what === "followup" && body.subscriber_id) return guarded(async () => json(await runFollowups(env, origin, { only: String(body.subscriber_id) })));
   return json({ error: "Non trovato." }, 404);
 }
