@@ -732,6 +732,17 @@ export async function previewNudge(env, origin, subscriber, only) {
   return { ok: true };
 }
 
+// A message written by the owner, sent as the concierge to one contact (inside
+// WhatsApp's 24-hour window) and kept in the chat history.
+export async function say(env, subscriber, text) {
+  const message = String(text ?? "").trim();
+  if (!message) throw new Invalid("Messaggio vuoto.");
+  await sendText(env, subscriber, message);
+  await env.CRM_DB.prepare("INSERT INTO bot_messages (subscriber_id, question, answer, tour_slug, handoff) VALUES (?, ?, ?, NULL, 0)")
+    .bind(subscriber, "(message from the team)", message).run();
+  return { ok: true };
+}
+
 // ---- learning from the chats -----------------------------------------------------
 
 // Every night Claude rereads the day's conversations, with what came of them

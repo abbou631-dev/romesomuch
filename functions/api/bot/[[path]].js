@@ -4,7 +4,7 @@
 // The logic lives in server/bot.js.
 
 import { json, guarded, same } from "../../../server/common.js";
-import { saveLead, answer, runSequence, runFollowups, reviewChats, previewNudge, fromContact } from "../../../server/bot.js";
+import { saveLead, answer, runSequence, runFollowups, reviewChats, previewNudge, say, fromContact } from "../../../server/bot.js";
 
 const SHAPES = {
   lead: { ok: false, lead_id: 0, has_date: "", tour_title: "", tour_url: "", tour_price: "", availability: "" },
@@ -35,6 +35,7 @@ export async function onRequest({ request, env, params }) {
   if (what === "lead") return guarded(async () => json(await saveLead(env, origin, body)));
   if (what === "answer") return guarded(async () => json(await answer(env, origin, body)));
   // With the bot key: the follow-up for one contact only, to test it.
+  if (what === "say" && body.subscriber_id) return guarded(async () => json(await say(env, String(body.subscriber_id), body.text)));
   if (what === "nudge-preview" && body.subscriber_id) return guarded(async () => json(await previewNudge(env, origin, String(body.subscriber_id), body.only)));
   if (what === "followup" && body.subscriber_id) return guarded(async () => json(await runFollowups(env, origin, { only: String(body.subscriber_id) })));
   return json({ error: "Non trovato." }, 404);
