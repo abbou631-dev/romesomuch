@@ -103,3 +103,5 @@ Barnum spent seventeen years at number 87 of Via del Pellegrino before moving a 
 Filter coffee, breakfast and baked goods in the morning, a two-minute walk from Campo de' Fiori.
 
 **Via del Pellegrino 63/65, 00186 Rome** · [Instagram](https://www.instagram.com/barnumroma/)
+
+For Rome's own breakfast pastry, see [the best maritozzo in Rome](/journal/maritozzo-spots).

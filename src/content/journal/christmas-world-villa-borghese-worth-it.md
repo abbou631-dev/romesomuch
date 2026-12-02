@@ -65,6 +65,8 @@ Once you leave the village, you cannot go back in.
 
 If the forecast is bad, our guide to [what to do in Rome when it rains](/journal/what-to-do-in-rome-when-it-rains) has seven indoor places, the Galleria Borghese in the same park among them. If you are planning several December days in Rome around a visit like this, we can put them together for you in a [bespoke itinerary](/bespoke-itinerary/).
 
+The Borghese Gallery is in the same park: see [whether it is worth it and how to get tickets](/journal/borghese-gallery-worth-it-how-to-get-tickets).
+
 ## Good to know
 
 ### How much are Christmas World tickets?

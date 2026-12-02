@@ -66,3 +66,5 @@ The address is part of the story. The St. Regis Rome opened in 1894 as the Grand
 From 13 to 17 October, Akira Back is in Rome and in the kitchen himself, the best time to try it if you can get a table.
 
 **The St. Regis Rome, Via Vittorio Emanuele Orlando 3, 00185 Rome** · [Website](https://www.akiraback.com/)
+
+For other tables in the city, see [the best restaurants in Rome](/journal/best-restaurants-rome), and for a drink after dinner, [our night bars](/journal/night-bars).

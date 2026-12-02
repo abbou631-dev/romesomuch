@@ -98,3 +98,5 @@ Closed on Sundays, and in summer on Saturday afternoons too.
 A few steps from the Trevi Fountain, Antico Forno Trevi has been baking since 1939, and the city of Rome lists it among its historic shops. Bread, pizza al taglio and sandwiches made to order, and a counter of Roman pastries for a sweet stop in the busiest corner of the centre.
 
 **Via delle Muratte 8, 00187 Rome** · [Website](https://www.anticoforno.it/)
+
+If you are going down to the basin of the Trevi Fountain, see [how the €2 ticket works](/journal/trevi-fountain-ticket-how-it-works), and for lunch nearby, [where to eat near the Trevi Fountain](/journal/where-to-eat-near-trevi-fountain). For something savoury, see [the best carbonara in Rome](/journal/best-carbonara-in-rome), and for coffee near Campo de' Fiori, [our breakfast spots](/journal/breakfast-spots).

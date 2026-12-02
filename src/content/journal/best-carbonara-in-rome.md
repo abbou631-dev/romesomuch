@@ -98,6 +98,8 @@ A carbonara that is white and runny and pools on the plate has been made with cr
 
 If you would like to make fresh pasta yourself, a local chef shows you how in our two-hour [pasta cooking class](/experience/pasta-cooking-class) in the centre of Rome, and you eat what you made at the end. For more tables across the city, see our [best restaurants in Rome](/journal/best-restaurants-rome).
 
+Checchino, Flavio and Felice are all in Testaccio: for the rest of the neighbourhood, see [where to eat in Testaccio](/journal/where-to-eat-in-testaccio). For something sweet afterwards, see [the best maritozzo in Rome](/journal/maritozzo-spots).
+
 ## Good to know
 
 ### Does real carbonara have cream in it?
