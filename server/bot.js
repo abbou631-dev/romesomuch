@@ -115,6 +115,13 @@ function priceText(t) {
   return t.unit === "group" ? `${euro(t.price_cents)} per group` : `${euro(t.price_cents)} per person`;
 }
 
+// A private tour's price for the guest's own group size, when we know it.
+function groupPrice(t, guests) {
+  const cents = t.price_tiers?.[guests];
+  if (!cents) return null;
+  return `${euro(cents)} for ${guests} ${guests === 1 ? "guest" : "guests"} (private group)`;
+}
+
 // The days of a stay still worth selling (from tomorrow), at most 14.
 function stayRange(lead) {
   if (!isDate(lead?.arrival_date)) return null;
@@ -264,6 +271,7 @@ How to answer:
 - Restaurants and food. Recommend from the places in our guides below: name the place, the area and what to order, two or three picks that fit what they asked (budget, area, view, date night, pizza, street food). Never send them elsewhere for restaurant tips. If they love food, the Pasta Cooking Class fits naturally after a restaurant tip.
 - Guests already in Rome (their stay includes today): suggest what still has seats today or in the next days and push gently to book now.
 - Groups of more than an experience allows, or courses and companies: set handoff to true so the team can make an offer.
+- When you know how many are travelling, always quote private tours at the price for that exact group size from the by-group-size prices, never the 2-guest price.
 - Hotels, restaurant or bar reservations, transfers, tickets and any other booking or recommendation that is not one of our experiences: our team handles these on WhatsApp. Never say you can't help and never suggest hotels or areas yourself; say warmly that our team will help them with it, and set handoff to true. Restaurant tips from the guides are still yours to give; only reservations go to the team.
 - tour_slug must be the experience your reply recommends most, so the button under the reply matches the text.
 - Someone arriving within the next 7 days is close to deciding: be direct, give the free times on their dates for the experience that fits, and invite them to book now with the button.
@@ -288,8 +296,9 @@ const OUTPUT_SCHEMA = (slugs) => ({
         party: { type: "string", enum: ["", "couple", "friends", "family", "solo"] },
         interest: { type: "string", enum: ["", "food", "vespa", "art", "hands_on", "local"] },
         marketing_consent: { type: "string", enum: ["", "yes", "no"] },
+        guests: { type: "integer", description: "How many people are travelling, 0 when unknown." },
       },
-      required: ["arrival_date", "nights", "party", "interest", "marketing_consent"],
+      required: ["arrival_date", "nights", "party", "interest", "marketing_consent", "guests"],
       additionalProperties: false,
     },
   },
@@ -445,7 +454,7 @@ async function experienceList(env, tours, profile = {}, lead) {
   return [
     range && open.length ? `Here's what still has free spots during your stay:` : "Here are our experiences in Rome:",
     "",
-    ...shown.map((t) => `*${t.title.toUpperCase()}*: ${priceText(t)}`),
+    ...shown.map((t) => `*${t.title.toUpperCase()}*: ${groupPrice(t, profile.guests) ?? priceText(t)}`),
     "",
     "Tours in Rome fill up quickly, so it's best to book early.",
     "Which one are you interested in? 😊",
