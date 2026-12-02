@@ -1,6 +1,7 @@
 ---
 title: "Where to eat near the Trevi Fountain: six places worth the walk"
-seoTitle: "Where to eat near the Trevi Fountain: six places"
+seoTitle: "Restaurants Near the Trevi Fountain: 6 Places to Eat"
+seoDescription: "Where to eat near the Trevi Fountain: 6 restaurants two to five minutes on foot, from fish to pizza and a 1906 beer hall, with hours and closing days."
 date: "21 October 2026"
 excerpt: "Where to eat near the Trevi Fountain: six places within five minutes on foot, from trattorie to a pizzeria and a 1906 beer hall, with hours and closing days checked this week."
 cover: "trevi-fountain-cover"

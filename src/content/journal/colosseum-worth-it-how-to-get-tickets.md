@@ -1,7 +1,9 @@
 ---
 title: "Is the Colosseum worth it? How to get tickets when your date looks sold out"
-seoTitle: "Is the Colosseum worth it? How to get tickets when sold out"
+seoTitle: "Colosseum Tickets: Prices, Sold-Out Dates, Is It Worth It?"
+seoDescription: "Colosseum tickets: €18 standard, €24 with arena and underground. Sales open 30 days ahead, so an empty date is not sold out. Free on the first Sunday."
 date: "10 November 2026"
+updated: "2 December 2026"
 excerpt: "Is the Colosseum worth it? A straight answer, which ticket to choose, when tickets go on sale, the name and ID rule, winter hours and the free first Sunday, from the official site."
 cover: "colosseum-hero"
 experiences:
@@ -71,6 +73,14 @@ A guide tells you the history as you walk and chooses what to see in your 75 or 
 If you would rather have a guide just for your group take you through the Colosseum, tell us your date and we arrange a [private Colosseum tour](/experience/private-colosseum-tour/).
 
 ## Good to know
+
+### How much do Colosseum tickets cost?
+
+18 euros for the standard ticket, with the Roman Forum and the Palatine, and 24 euros for the Full Experience Underground and Arena. EU citizens from 18 to 24 pay 2 euros, and entry is free on the first Sunday of the month.
+
+### Can you buy Colosseum tickets on the day?
+
+The park's FAQ says tickets can be bought at the ticket office, and online sales open 30 days before the visit. If the standard ticket has no slots left, the official site lists the Only Arena ticket and the Forum Pass SUPER, both 18 euros.
 
 ### Can I change the name on a Colosseum ticket?
 

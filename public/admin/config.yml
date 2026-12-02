@@ -214,6 +214,12 @@ collections:
         required: false
         hint: 60 characters at most, the main search words first. Google shows this; the article keeps the full title. Leave empty when the title is already short.
 
+      - name: seoDescription
+        label: Description on Google
+        widget: text
+        required: false
+        hint: 160 characters at most, the concrete answer first (price, dates, how many places). Leave empty to use the excerpt.
+
       - name: date
         label: Date
         widget: datetime
@@ -222,6 +228,16 @@ collections:
         format: D MMMM YYYY
         picker_utc: true
         hint: Shown as written, e.g. 1 September 2026.
+
+      - name: updated
+        label: Updated
+        widget: datetime
+        required: false
+        date_format: D MMMM YYYY
+        time_format: false
+        format: D MMMM YYYY
+        picker_utc: true
+        hint: Only when the facts were checked or changed again. Shown as "Updated …" and read by Google.
 
       - name: excerpt
         label: Excerpt

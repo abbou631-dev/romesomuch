@@ -1,5 +1,7 @@
 ---
 title: "The best carbonara in Rome: seven places to eat it"
+seoTitle: "Best Carbonara in Rome: 7 Places to Eat It"
+seoDescription: "The best carbonara in Rome: Armando al Pantheon, Roscioli, Da Enzo al 29, Checchino, Felice and two more, with how each makes it, address and days open."
 date: "2 November 2026"
 excerpt: "The best carbonara in Rome: seven trattorie and restaurants, with how each one makes it, the address and the opening days, all checked on their own websites."
 cover: "carbonara-cover"

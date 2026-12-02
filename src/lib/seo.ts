@@ -48,6 +48,7 @@ export const articleSchema = (o: {
   title: string;
   excerpt: string;
   date: string;
+  updated?: string;
   url: string;
   image?: string;
   authorImage?: string;
@@ -61,7 +62,7 @@ export const articleSchema = (o: {
       headline: o.title,
       description: o.excerpt,
       datePublished: isoDate(o.date),
-      dateModified: isoDate(o.date),
+      dateModified: isoDate(o.updated ?? o.date),
       mainEntityOfPage: o.url,
       url: o.url,
       ...(o.image && { image: [o.image] }),

@@ -5,13 +5,13 @@ import { Image } from "astro:assets";
 import portrait from "../assets/team/younes-abbou.jpg";
 import { author } from "../lib/site";
 
-interface Props { date: string }
-const { date } = Astro.props;
+interface Props { date: string; updated?: string }
+const { date, updated } = Astro.props;
 ---
 <div class="byline">
   <Image src={portrait} alt={author.name} width={88} height={88} class="byline-photo" />
   <p>
     <a href="/about/#founder" rel="author">{author.name}</a>
-    <span>{author.role} · {date}</span>
+    <span>{author.role} · {updated ? `Updated ${updated}` : date}</span>
   </p>
 </div>

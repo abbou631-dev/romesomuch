@@ -30,12 +30,12 @@ const sells = experienceIdsFor(post, new Set(catalogue.keys())).map((id) => cata
 const short = post.data.seoTitle ?? post.data.title;
 const pageTitle = short.length <= 46 ? `${short} — RomeSoMuch` : short;
 ---
-<Base title={pageTitle} description={post.data.excerpt} schema={schema} image={image} type="article">
+<Base title={pageTitle} description={post.data.seoDescription ?? post.data.excerpt} schema={schema} image={image} type="article">
   <div class="wrap">
     <article class="article">
       <p class="crumb" style="opacity:1;color:var(--muted)"><a href="/journal/">← Journal</a></p>
       <h1>{post.data.title}</h1>
-      <Byline date={post.data.date} />
+      <Byline date={post.data.date} updated={post.data.updated} />
       <div class="shot"><Shot image={{ photo: post.data.cover }} alt={post.data.title} sizes="(max-width: 760px) 100vw, 680px" loading="eager" /></div>
       <Content />
     </article>

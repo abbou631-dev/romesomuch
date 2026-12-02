@@ -1,5 +1,7 @@
 ---
 title: "The best maritozzo in Rome: eight places to find it"
+seoTitle: "Best Maritozzo in Rome: 8 Places to Eat It"
+seoDescription: "The best maritozzo in Rome: 8 pasticcerie and bars, from Regoli, open since 1916, to a bar that barely closes. Addresses and what makes each one good."
 date: "3 October 2026"
 excerpt: "A soft bun split open and filled with whipped cream: where to eat Rome's most generous pastry, from historic pasticcerie to a bar that barely closes."
 cover: "maritozzo-cover"

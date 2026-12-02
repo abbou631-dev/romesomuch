@@ -1,5 +1,6 @@
 ---
 title: "Akira Back opens in Rome, inside the St. Regis"
+seoTitle: "Akira Back Rome: Japanese Restaurant at the St. Regis"
 date: "10 October 2026"
 excerpt: "Contemporary Japanese cooking with Korean accents, a dining room in copper and amber glass, and a debut week with the chef himself in the kitchen."
 cover: "akira-back-cover"

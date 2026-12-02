@@ -1,7 +1,9 @@
 ---
 title: "Do you need a ticket for the Trevi Fountain? How the €2 entry works, and when to go"
-seoTitle: "Trevi Fountain ticket: how the €2 entry works, when to go"
+seoTitle: "Trevi Fountain Tickets: €2 Fee, Hours, Who Goes Free"
+seoDescription: "Trevi Fountain tickets: €2 to enter the area by the basin, 9.00 to 22.00 (11.30 on Mon and Fri). Free to see from the piazza. Where to buy, who goes free."
 date: "13 November 2026"
+updated: "2 December 2026"
 excerpt: "Do you need a ticket for the Trevi Fountain? Only to enter the area by the basin. The €2 ticket, the hours, who goes free, where to buy it and the coin rule, from the official site."
 cover: "trevi-fountain-basin-cover"
 experiences:
@@ -70,6 +72,18 @@ If you want to stand by the water, go during the ticketed hours and arrive befor
 For lunch or dinner nearby, see [where to eat near the Trevi Fountain](/journal/where-to-eat-near-trevi-fountain), and for the other big sights, our guide to [visiting the Vatican Museums](/journal/vatican-museums-worth-it-how-to-visit).
 
 ## Good to know
+
+### What are the Trevi Fountain opening hours?
+
+The fountain can be seen from the piazza at any hour. The ticketed area by the basin is open from 9.00 to 22.00, and from 11.30 on Mondays and Fridays, with last entry at 21.00.
+
+### What is the official website for Trevi Fountain tickets?
+
+The operator's site is fontanaditrevi.roma.it, and the online shop it links to is fontanaditrevi.vivaticket.it. The ticket costs €2.
+
+### Who goes in free at the Trevi Fountain?
+
+Residents of Rome and the Metropolitan City, children under 6, people with disabilities and one companion, licensed tour guides and holders of a Roma MIC Card, each showing the document that proves it.
 
 ### Is the Trevi Fountain free?
 

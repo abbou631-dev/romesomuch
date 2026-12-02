@@ -50,6 +50,8 @@ const experiences = defineCollection({
   }),
 });
 
+const day = z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/);
+
 const journal = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/journal" }),
   schema: z.object({
@@ -57,8 +59,14 @@ const journal = defineCollection({
     // The title in Google's results, which cuts at about 60 characters. The page
     // heading keeps the full title. Left empty, the full title is used.
     seoTitle: z.string().max(60).optional(),
+    // The snippet under the title in Google's results, which cuts at about 160
+    // characters. Left empty, the excerpt is used: it also fills the cards.
+    seoDescription: z.string().max(160).optional(),
     // Printed as written, so one shape only: "3 October 2026".
-    date: z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/),
+    date: day,
+    // Set only when the facts in the article were checked or changed again. It
+    // becomes dateModified for search engines and an "Updated" line on the page.
+    updated: day.optional(),
     excerpt: z.string(),
     cover: z.string(),
     // The experiences shown under the article, best fit first. An id that is not
