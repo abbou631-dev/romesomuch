@@ -399,8 +399,8 @@ export async function answer(env, origin, body, { save = true } = {}) {
   const handoff = !result || result.handoff;
   const slug = result?.tour_slug || "";
   const sendGuide = Boolean(result?.send_guide) && !lead?.guide_sent_at;
-  if (handoff) reply += `\n\n💬 Talk to our team: ${TEAM_LINK}`;
   if (slug === "all") reply += `\n\n${await experienceList(env, tours, result.profile, lead)}`;
+  if (handoff) reply += `\n\n💬 Talk to our team: ${TEAM_LINK}`;
   if (sendGuide) reply = `📘 Here are your free Rome guides: ${trackedLink(origin, subscriber, "guides", "chat")}\n\n${reply}`;
 
   if (save && result) {
