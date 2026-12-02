@@ -694,11 +694,17 @@ const sendText = (env, subscriber, text) =>
     subscriber_id: Number(subscriber) || subscriber,
     data: { version: "v2", content: { type: "whatsapp", messages: [{ type: "text", text }] } },
   });
+// "Mohd™️" -> "Mohd", "DanaYungel" -> "Dana", "sandra" -> "Sandra".
+function firstName(raw) {
+  const word = String(raw ?? "").replace(/[^\p{L}\s'-]/gu, " ").trim().split(/\s+/)[0] ?? "";
+  const plain = word.replace(/^(\p{Lu}?\p{Ll}+)\p{Lu}.*$/u, "$1");
+  return plain.length > 1 ? plain[0].toUpperCase() + plain.slice(1) : "";
+}
 const nudgeText = (lead) =>
-  `${lead.name ? `${lead.name}, ` : ""}when are you coming to Rome, and for how many nights? 😊\n\nSend me your dates and I'll tell you what still has free spots, tours here fill up fast.`;
+  `${firstName(lead.name) ? `${firstName(lead.name)}, ` : ""}when are you coming to Rome, and for how many nights? 😊\n\nSend me your dates and I'll tell you what still has free spots, tours here fill up fast.`;
 
 function followupText(lead, tours, origin) {
-  const hi = `Hi${lead.name ? ` ${lead.name}` : ""}!`;
+  const hi = `Hi${firstName(lead.name) ? ` ${firstName(lead.name)}` : ""}!`;
   const tour = tours.find((t) => t.slug === lead.last_slug);
   if (lead.arrival_date && lead.arrival_date <= today()) {
     return `${hi} How is Rome treating you? 😊\n\nIf you'd like a hand with the next days, tell me what you fancy and I'll check what still has free seats.`;
