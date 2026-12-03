@@ -398,19 +398,24 @@ async function hold(env, origin, body) {
   }
 }
 
-// Day-before reminders, called once a day by workers/report-reminder.
+// Day-before reminders and day-after review requests, called once a day by
+// workers/report-reminder.
 export async function sendReminders(env, origin) {
   const tomorrow = addDays(today(), 1);
-  const { results } = await env.CRM_DB.prepare(`${BOOKING} WHERE b.date = ? AND b.status = 'confirmed' AND b.reminded_at IS NULL`)
-    .bind(tomorrow).all();
-  let sent = 0;
-  for (const b of results) {
-    if (await sendEmail(env, "reminder", b, origin)) {
-      await env.CRM_DB.prepare("UPDATE tour_bookings SET reminded_at = datetime('now') WHERE id = ?").bind(b.id).run();
-      sent++;
+  const yesterday = addDays(today(), -1);
+  const due = async (date, kind, column) => {
+    const { results } = await env.CRM_DB.prepare(`${BOOKING} WHERE b.date = ? AND b.status = 'confirmed' AND b.${column} IS NULL`)
+      .bind(date).all();
+    let sent = 0;
+    for (const b of results) {
+      if (await sendEmail(env, kind, b, origin)) {
+        await env.CRM_DB.prepare(`UPDATE tour_bookings SET ${column} = datetime('now') WHERE id = ?`).bind(b.id).run();
+        sent++;
+      }
     }
-  }
-  return { date: tomorrow, due: results.length, sent };
+    return { date, due: results.length, sent };
+  };
+  return { reminders: await due(tomorrow, "reminder", "reminded_at"), reviews: await due(yesterday, "review", "review_sent_at") };
 }
 
 // /api/tours/*: what the site's booking box calls.

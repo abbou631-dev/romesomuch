@@ -214,7 +214,7 @@ const STATUS: Record<string, [string, string]> = {
 // What the guest sees, previewed in the CRM: the ticket and each email.
 const PREVIEWS: [string, string][] = [
   ["ticket", "Ticket"], ["confirmed", "Email di conferma"], ["reminder", "Promemoria (giorno prima)"],
-  ["updated", "Email di modifica"], ["cancelled", "Email di cancellazione"],
+  ["updated", "Email di modifica"], ["review", "Richiesta recensione (giorno dopo)"], ["cancelled", "Email di cancellazione"],
 ];
 const VERIFY_PREVIEWS: [string, string][] = [["requested", "Richiesta ricevuta"], ["declined", "Richiesta rifiutata"]];
 let previewFrom = "";
