@@ -92,7 +92,7 @@ const activeTours = async (env) =>
 
 // The page text of each experience, built with the site (src/pages/bot-catalog.json.ts).
 let catalogCache = null;
-async function siteCatalog(env, origin) {
+export async function siteCatalog(env, origin) {
   if (catalogCache && catalogCache.at > Date.now() - 600e3) return catalogCache.list;
   const url = new URL("/bot-catalog.json", origin);
   const response = await (env.ASSETS ? env.ASSETS.fetch(url) : fetch(url));

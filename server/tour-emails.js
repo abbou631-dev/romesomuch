@@ -1,5 +1,5 @@
 // The emails a guest gets about a booking (server/tours.js sends them):
-// confirmed, updated, reminder, cancelled. Each goes out as HTML with a plain
+// confirmed, updated, reminder, cancelled, review. Each goes out as HTML with a plain
 // text twin, which mail clients and spam filters both expect. The HTML is
 // tables and inline styles only, the one layout every client (Gmail, Outlook,
 // Apple Mail) renders the same; the logo is a PNG on the site because Gmail
@@ -35,6 +35,8 @@ export const firstName = (name) => String(name).trim().split(/\s+/)[0];
 const guestsText = (n) => `${n} ${n === 1 ? "guest" : "guests"}`;
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const whatsappUrl = `https://wa.me/${site.whatsapp.replace(/\D/g, "")}`;
+// Tripadvisor's "write a review" form for the RomeSoMuch listing (d32774711).
+export const REVIEW_URL = "https://www.tripadvisor.com/UserReviewEdit-g187791-d32774711";
 export const mapUrl = (place) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 
 // Other experiences the confirmation suggests at the bottom: the private
@@ -92,6 +94,23 @@ const KINDS = {
     details: true,
     ticket: true,
   }),
+  // 3 hours after the experience (server/tours.js sendReviews); also sent once
+  // to past guests (scripts/review-requests.mjs). "Yes" opens Tripadvisor,
+  // "Not really" a private form on the site, which still links Tripadvisor:
+  // asking only happy guests to review is against Tripadvisor's rules.
+  review: (b) => ({
+    subject: b.title ? `Did you enjoy your ${b.title}?` : "Did you enjoy your time with us?",
+    title: b.title ? `Did you enjoy your ${b.title}?` : "Did you enjoy your experience?",
+    intro: [
+      "Thank you for spending part of your time in Rome with us. We would love to know how it went: one tap is enough.",
+    ],
+    choices: [
+      { label: "Yes, I loved it", url: REVIEW_URL, note: "We are a small local team: a review on Tripadvisor helps other travellers find us." },
+      { label: "Not really", url: `${SITE}/feedback/${b.title ? `?experience=${encodeURIComponent(b.title)}` : ""}`, note: "Tell us what went wrong. It comes straight to us and we read every word." },
+    ],
+    signoff: "Grazie mille,",
+    details: false,
+  }),
   cancelled: (b, refund) => ({
     subject: `Booking cancelled: ${b.title}, ${longDate(b.date)}`,
     title: "Your booking has been cancelled",
@@ -136,11 +155,12 @@ function text(b, e) {
     if (e.ticket && ticketUrl(b)) lines.push(`Your ticket (show it on the day, or save it as PDF): ${ticketUrl(b)}`, "");
     lines.push(`Details and map: ${SITE}/experience/${b.slug}/`, "", policy(b), "");
   }
+  if (e.choices) lines.push(...e.choices.flatMap((c) => [`${c.label}: ${c.url}`, c.note, ""]));
   if (e.more) {
     lines.push("More time in Rome? We also organise private tours:");
     lines.push(...MORE.filter((m) => m.slug !== b.slug).map((m) => `- ${m.title}: ${m.blurb} ${SITE}/experience/${m.slug}/`), "");
   }
-  lines.push(`Questions? Reply to this email or write to us on WhatsApp: ${site.whatsapp} (${whatsappUrl}).`, "", "See you in Rome,", "RomeSoMuch", SITE);
+  lines.push(`Questions? Reply to this email or write to us on WhatsApp: ${site.whatsapp} (${whatsappUrl}).`, "", e.signoff ?? "See you in Rome,", "RomeSoMuch", SITE);
   return lines.join("\n");
 }
 
@@ -203,10 +223,17 @@ function html(b, e) {
         <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;text-align:center">${esc(e.title)}</h1>
         <p style="margin:0 0 10px;font-size:15px;line-height:1.55">Hi ${esc(firstName(b.name))},</p>
         ${e.intro.map((p) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${esc(p)}</p>`).join("")}
-      </td></tr>${card}
+      </td></tr>${card}${e.choices ? `
+    <tr><td style="padding:14px 32px 0">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${e.choices.map((c, i) => `
+        <td width="50%" valign="top" align="center" style="padding:0 6px">
+          <a href="${esc(c.url)}" style="display:block;background:${i === 0 ? INK : "#ffffff"};color:${i === 0 ? "#ffffff" : INK};border:2px solid ${INK};text-decoration:none;font-weight:700;font-size:15px;padding:12px 10px;border-radius:999px">${esc(c.label)}</a>
+          <p style="margin:10px 0 0;font-size:12px;line-height:1.45;color:${MUTE}">${esc(c.note)}</p>
+        </td>`).join("")}</tr></table>
+    </td></tr>` : ""}
       ${e.more ? more(b) : ""}
       <tr><td style="padding:22px 32px 30px;color:${INK};font-size:15px;line-height:1.55">
-        Questions? Reply to this email or <a href="${whatsappUrl}" style="color:${INK};font-weight:700">write to us on WhatsApp</a>.<br /><br />See you in Rome,<br /><strong>RomeSoMuch</strong>
+        Questions? Reply to this email or <a href="${whatsappUrl}" style="color:${INK};font-weight:700">write to us on WhatsApp</a>.<br /><br />${esc(e.signoff ?? "See you in Rome,")}<br /><strong>RomeSoMuch</strong>
       </td></tr>
     </table>
     <p style="margin:16px 0 0;color:${MUTE};font-size:12px;font-family:${FONT}"><a href="${SITE}" style="color:${MUTE}">romesomuch.com</a> · ${esc(site.whatsapp)}</p>
