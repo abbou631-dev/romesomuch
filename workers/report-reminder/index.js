@@ -1,5 +1,5 @@
 // Run every minute: the WhatsApp follow-ups; at 2:00 UTC the review of the
-// day's WhatsApp chats; every night, fresh metrics for every video; every morning,
+// day's WhatsApp chats; every hour, the review requests; every night, fresh metrics for every video; every morning,
 // the day-before emails of tour bookings; every afternoon, the WhatsApp
 // sequence; on the 1st, the
 // reminder "last month's reports are ready, check them and press Manda" (it
@@ -34,6 +34,16 @@ async function tourReminders(env) {
     headers: { "X-Cron-Key": env.CRON_KEY, Origin: env.SITE },
   });
   console.log("tour reminders", response.status, await response.text());
+}
+
+// Every hour: the Tripadvisor review request to guests whose experience
+// ended 3 hours ago (server/tours.js sendReviews).
+async function tourReviews(env) {
+  const response = await fetch(`${env.SITE}/api/tours/reviews`, {
+    method: "POST",
+    headers: { "X-Cron-Key": env.CRON_KEY, Origin: env.SITE },
+  });
+  console.log("tour reviews", response.status, await response.text());
 }
 
 // Every afternoon in Rome (16:00 UTC: 17/18 in Rome, morning in New York and
@@ -81,6 +91,7 @@ export default {
     // A failed follow-up run must not stop the daily jobs.
     await whatsappFollowups(env).catch((e) => console.log("whatsapp followups failed", e));
     if (at.getUTCMinutes() !== 0) return;
+    await tourReviews(env).catch((e) => console.log("tour reviews failed", e));
     if (hour === 2) return whatsappReview(env);
     if (hour === 3) return refreshMetrics(env);
     if (hour === 8) return tourReminders(env);

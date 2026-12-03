@@ -57,6 +57,13 @@ const FORMS = {
       },
     },
   },
+  // A guest who answered "not really" to the review email (/feedback/): private,
+  // to the owner only. Name and email are optional so people say it freely.
+  feedback: {
+    subject: "Guest feedback",
+    required: ["message"],
+    fields: ["experience", "name", "email", "message"],
+  },
   partner: {
     subject: "Partnership enquiry",
     required: ["company", "name", "email", "message"],

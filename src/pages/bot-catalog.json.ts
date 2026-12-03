@@ -15,6 +15,7 @@ export const GET: APIRoute = async () => {
       title: e.data.title,
       blurb: e.data.blurb,
       duration: e.data.durationLabel,
+      hours: e.data.duration,
       languages: e.data.languages,
       meetingPoint: e.data.meetingPoint,
       included: e.data.included,

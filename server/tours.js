@@ -3,6 +3,7 @@
 // does (edit, cancel with refund, settings). Schema: migrations/0018_tours.sql.
 // The balance is paid on the day, outside this system.
 
+import { siteCatalog } from "./bot.js";
 import { Invalid, json, today, hmac, same } from "./common.js";
 import { mail } from "./access.js";
 import { stripe } from "./stripe.js";
@@ -398,24 +399,48 @@ async function hold(env, origin, body) {
   }
 }
 
-// Day-before reminders and day-after review requests, called once a day by
-// workers/report-reminder.
+// Day-before reminders, called once a day by workers/report-reminder.
 export async function sendReminders(env, origin) {
   const tomorrow = addDays(today(), 1);
-  const yesterday = addDays(today(), -1);
-  const due = async (date, kind, column) => {
-    const { results } = await env.CRM_DB.prepare(`${BOOKING} WHERE b.date = ? AND b.status = 'confirmed' AND b.${column} IS NULL`)
-      .bind(date).all();
-    let sent = 0;
-    for (const b of results) {
-      if (await sendEmail(env, kind, b, origin)) {
-        await env.CRM_DB.prepare(`UPDATE tour_bookings SET ${column} = datetime('now') WHERE id = ?`).bind(b.id).run();
-        sent++;
-      }
+  const { results } = await env.CRM_DB.prepare(`${BOOKING} WHERE b.date = ? AND b.status = 'confirmed' AND b.reminded_at IS NULL`)
+    .bind(tomorrow).all();
+  let sent = 0;
+  for (const b of results) {
+    if (await sendEmail(env, "reminder", b, origin)) {
+      await env.CRM_DB.prepare("UPDATE tour_bookings SET reminded_at = datetime('now') WHERE id = ?").bind(b.id).run();
+      sent++;
     }
-    return { date, due: results.length, sent };
-  };
-  return { reminders: await due(tomorrow, "reminder", "reminded_at"), reviews: await due(yesterday, "review", "review_sent_at") };
+  }
+  return { date: tomorrow, due: results.length, sent };
+}
+
+// The Tripadvisor review request, 3 hours after the experience ends (start
+// time + the page's duration), called every hour by workers/report-reminder.
+// Times are Rome wall-clock "YYYY-MM-DD HH:MM" strings; nothing goes out
+// between 22:00 and 8:00, it waits for the morning instead.
+const REVIEW_DELAY_HOURS = 3;
+const romeNow = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", dateStyle: "short", timeStyle: "short" }).format(new Date());
+const plusHours = (date, time, hours) => {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = /^\d{1,2}:\d{2}$/.test(time ?? "") ? time.split(":").map(Number) : [12, 0];
+  return new Date(Date.UTC(y, m - 1, d, hh, mm) + hours * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+};
+export async function sendReviews(env, origin) {
+  const now = romeNow();
+  const hour = Number(now.slice(11, 13));
+  if (hour < 8 || hour >= 22) return { now, quiet: true };
+  const hours = Object.fromEntries((await siteCatalog(env, origin)).map((e) => [e.slug, e.hours]));
+  const { results } = await env.CRM_DB.prepare(`${BOOKING} WHERE b.date IN (?, ?) AND b.status = 'confirmed' AND b.review_sent_at IS NULL`)
+    .bind(addDays(today(), -1), today()).all();
+  let sent = 0;
+  const due = results.filter((b) => plusHours(b.date, b.time, (hours[b.slug] ?? 3) + REVIEW_DELAY_HOURS) <= now);
+  for (const b of due) {
+    if (await sendEmail(env, "review", b, origin)) {
+      await env.CRM_DB.prepare("UPDATE tour_bookings SET review_sent_at = datetime('now') WHERE id = ?").bind(b.id).run();
+      sent++;
+    }
+  }
+  return { now, due: due.length, sent };
 }
 
 // /api/tours/*: what the site's booking box calls.

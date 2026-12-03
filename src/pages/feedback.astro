@@ -1,0 +1,49 @@
+---
+// Where "Not really" in the review email lands (server/tour-emails.js, kind
+// "review"): a private note to the owner through /api/enquiry (kind
+// "feedback"). Link-only. The Tripadvisor link stays at the bottom: asking
+// only happy guests for public reviews is against Tripadvisor's rules.
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import EnquiryForm from "../components/EnquiryForm.astro";
+
+const REVIEW_URL = "https://www.tripadvisor.com/UserReviewEdit-g187791-d32774711";
+const experiences = (await getCollection("experiences"))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((exp) => ({ value: exp.data.title, label: exp.data.title }));
+---
+<Base title="Tell us what went wrong — RomeSoMuch" description="Private feedback for the RomeSoMuch team." unlisted>
+  <section class="band">
+    <div class="wrap"><h1>We are sorry it was not perfect</h1>
+      <p class="lede">Tell us what went wrong. It comes straight to our team, we read every word, and we will make it right where we can.</p></div>
+  </section>
+  <div class="wrap">
+    <article class="legal">
+      <section class="lsec">
+        <EnquiryForm
+          kind="feedback"
+          submit="Send to the team"
+          fields={[
+            { name: "experience", label: "Which experience", type: "select", options: experiences, placeholder: "Pick one" },
+            { name: "message", label: "What could we have done better?", type: "textarea", required: true },
+            { name: "name", label: "Name", help: "Optional." },
+            { name: "email", label: "Email", type: "email", help: "Optional, if you would like us to reply." },
+          ]}
+        />
+      </section>
+      <section class="lsec">
+        <p>Prefer to share it publicly? You can also <a href={REVIEW_URL}>leave a review on Tripadvisor</a>.</p>
+      </section>
+    </article>
+  </div>
+</Base>
+
+<script>
+  // The email's link carries the experience (?experience=Vespa Tour): pick it in the list.
+  const wanted = new URLSearchParams(location.search).get("experience");
+  const select = document.querySelector<HTMLSelectElement>("select[name=experience]");
+  if (wanted && select) {
+    const option = [...select.options].find((o) => o.value.toLowerCase() === wanted.toLowerCase());
+    if (option) select.value = option.value;
+  }
+</script>

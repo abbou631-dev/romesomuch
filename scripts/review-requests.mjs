@@ -28,7 +28,7 @@ const NAMES = [
   [/micromosaic/i, "Micromosaic Jewelry Workshop"],
   [/mosaic/i, "Roman Mosaic Workshop"],
   [/cooking/i, "Pasta Cooking Class"],
-  [/cruise/i, "Tiber River Cruise"],
+  [/cruise/i, "Exclusive Private Cruise on the Tiber"],
   [/vatican/i, "Vatican Museums Tour"],
   [/colosseum/i, "Colosseum Tour"],
 ];

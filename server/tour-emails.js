@@ -94,17 +94,20 @@ const KINDS = {
     details: true,
     ticket: true,
   }),
-  // The day after the experience; also sent once to past guests (scripts/review-requests.mjs).
+  // 3 hours after the experience (server/tours.js sendReviews); also sent once
+  // to past guests (scripts/review-requests.mjs). "Yes" opens Tripadvisor,
+  // "Not really" a private form on the site, which still links Tripadvisor:
+  // asking only happy guests to review is against Tripadvisor's rules.
   review: (b) => ({
-    subject: b.title ? `How was your ${b.title}?` : "How was your time in Rome with us?",
-    title: "Thank you for joining us",
+    subject: b.title ? `Did you enjoy your ${b.title}?` : "Did you enjoy your time with us?",
+    title: b.title ? `Did you enjoy your ${b.title}?` : "Did you enjoy your experience?",
     intro: [
-      b.title
-        ? `We hope you loved your ${b.title} and that Rome treated you well.`
-        : "We hope you loved your experience with us and that Rome treated you well.",
-      "We are a small local team and every review helps other travellers find us. If you have two minutes, we would be grateful if you left one on Tripadvisor.",
+      "Thank you for spending part of your time in Rome with us. We would love to know how it went: one tap is enough.",
     ],
-    cta: { label: "Leave a review on Tripadvisor", url: REVIEW_URL },
+    choices: [
+      { label: "Yes, I loved it", url: REVIEW_URL, note: "We are a small local team: a review on Tripadvisor helps other travellers find us." },
+      { label: "Not really", url: `${SITE}/feedback/${b.title ? `?experience=${encodeURIComponent(b.title)}` : ""}`, note: "Tell us what went wrong. It comes straight to us and we read every word." },
+    ],
     signoff: "Grazie mille,",
     details: false,
   }),
@@ -152,7 +155,7 @@ function text(b, e) {
     if (e.ticket && ticketUrl(b)) lines.push(`Your ticket (show it on the day, or save it as PDF): ${ticketUrl(b)}`, "");
     lines.push(`Details and map: ${SITE}/experience/${b.slug}/`, "", policy(b), "");
   }
-  if (e.cta) lines.push(`${e.cta.label}: ${e.cta.url}`, "");
+  if (e.choices) lines.push(...e.choices.flatMap((c) => [`${c.label}: ${c.url}`, c.note, ""]));
   if (e.more) {
     lines.push("More time in Rome? We also organise private tours:");
     lines.push(...MORE.filter((m) => m.slug !== b.slug).map((m) => `- ${m.title}: ${m.blurb} ${SITE}/experience/${m.slug}/`), "");
@@ -220,9 +223,13 @@ function html(b, e) {
         <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;text-align:center">${esc(e.title)}</h1>
         <p style="margin:0 0 10px;font-size:15px;line-height:1.55">Hi ${esc(firstName(b.name))},</p>
         ${e.intro.map((p) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.55">${esc(p)}</p>`).join("")}
-      </td></tr>${card}${e.cta ? `
-    <tr><td align="center" style="padding:18px 32px 0">
-      <a href="${esc(e.cta.url)}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px">${esc(e.cta.label)}</a>
+      </td></tr>${card}${e.choices ? `
+    <tr><td style="padding:14px 32px 0">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${e.choices.map((c, i) => `
+        <td width="50%" valign="top" align="center" style="padding:0 6px">
+          <a href="${esc(c.url)}" style="display:block;background:${i === 0 ? INK : "#ffffff"};color:${i === 0 ? "#ffffff" : INK};border:2px solid ${INK};text-decoration:none;font-weight:700;font-size:15px;padding:12px 10px;border-radius:999px">${esc(c.label)}</a>
+          <p style="margin:10px 0 0;font-size:12px;line-height:1.45;color:${MUTE}">${esc(c.note)}</p>
+        </td>`).join("")}</tr></table>
     </td></tr>` : ""}
       ${e.more ? more(b) : ""}
       <tr><td style="padding:22px 32px 30px;color:${INK};font-size:15px;line-height:1.55">
