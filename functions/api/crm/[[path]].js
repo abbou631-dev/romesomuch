@@ -12,6 +12,7 @@ import { connections, refresh, tiktokAuthorizeUrl, tiktokExchange } from "../../
 import { upload, download, removeFiles } from "../../../server/files.js";
 import { crmApi as toursApi } from "../../../server/tours.js";
 import { crmApi as botApi } from "../../../server/bot.js";
+import { blogApi } from "../../../server/blog.js";
 
 const SESSION_DAYS = 30;
 
@@ -410,6 +411,9 @@ async function bridge(request, env, path) {
 // browse the UGC creators (and fill in a missing WhatsApp number), or keep the leads.
 const TEAM_CAN = (method, path, member) => {
   const [table, id, action] = path;
+  // The Journal articles: everyone in the team writes them (publishing is
+  // checked in server/blog.js, owner only).
+  if (table === "blog") return true;
   if (action) return false;
   if (table === "me") return method === "GET";
   if (table === "clients") return method === "GET" && !id;
@@ -489,6 +493,8 @@ async function api(request, env, path, session) {
   if (table === "tours") return toursApi(request, env, path);
   // Tour → Lead e Bot: the WhatsApp leads and the bot, owner only too.
   if (table === "bot") return botApi(request, env, path);
+  // Blog: Journal articles written from an Instagram post (server/blog.js).
+  if (table === "blog") return blogApi(request, env, path, session);
   // Ids are numbers; TikTok's routes carry words (connect, callback).
   if (idText && !Number.isInteger(id) && table !== "tiktok") return json({ error: "Non trovato." }, 404);
 
