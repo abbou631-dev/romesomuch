@@ -80,6 +80,10 @@ function inline(text: string, postId: number, images: Row[]) {
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
 }
+// The article as it will look on romesomuch.com: the site's own stylesheet
+// (/admin/preview.css serves global.css) and the article page's markup, in an
+// iframe so the CRM's styles do not leak in.
+const longDate = () => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Rome" }).format(new Date());
 export function preview(post: Row) {
   const images: Row[] = post.images ?? [];
   const blocks = String(post.body ?? "").split(/\n{2,}/).map((block) => {
@@ -92,23 +96,35 @@ export function preview(post: Row) {
     return `<p>${inline(b, post.id, images).replace(/\n/g, "<br />")}</p>`;
   }).join("");
   const cover = images.find((i) => i.position === 1);
-  return `<article class="blog-preview">
-    ${cover ? `<img class="cover" src="${imageUrl(post.id, cover.id)}" alt="${esc(cover.alt ?? "")}" />` : ""}
-    <h1>${esc(post.title ?? "")}</h1>
-    <p class="excerpt">${esc(post.excerpt ?? "")}</p>
-    ${blocks}
-  </article>`;
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><base target="_blank">
+    <link rel="stylesheet" href="/admin/preview.css">
+    <style>body{margin:0;padding:24px 0 48px}.credit{display:block;font-size:13px;opacity:.7}.shot img,.article img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.article h2{margin-top:1.6em}.article h3{margin:1.2em 0 .4em}</style></head>
+    <body><div class="wrap"><article class="article">
+      <p class="crumb" style="opacity:1;color:var(--muted)"><a href="/journal/">← Journal</a></p>
+      <h1>${esc(post.title ?? "")}</h1>
+      <p class="byline" style="color:var(--muted)">By Younes Abbou · ${esc(longDate())}</p>
+      ${cover ? `<div class="shot"><img src="${imageUrl(post.id, cover.id)}" alt="${esc(cover.alt ?? "")}" /></div>` : ""}
+      ${blocks}
+    </article></div></body></html>`;
+  return `<iframe class="blog-frame" title="Anteprima dell'articolo" srcdoc="${esc(page)}"></iframe>`;
 }
+
+// How the article shows up in Google's results.
+const google = (post: Row) => `<div class="blog-google">
+    <small>romesomuch.com › journal › ${esc(post.slug ?? "")}</small>
+    <strong>${esc(post.seo_title || post.title || "")}</strong>
+    <p>${esc(post.seo_description || post.excerpt || "")}</p>
+  </div>`;
 
 // ---- pages ---------------------------------------------------------------------------------
 
 export async function blogList(api: Api) {
   const rows = await api<Row[]>("blog");
   return `${head("Blog", '<a class="btn primary" href="#/blog/nuovo">Nuovo articolo</a>',
-    "Dal post Instagram all'articolo sul Journal: incolla la descrizione, aggiungi le foto, Claude scrive. Poi chiedi la revisione.")}
+    "Scrivi l'argomento e la descrizione, aggiungi le foto: Claude scrive tutto l'articolo. Guardi l'anteprima e lo mandi online.")}
     ${rows.length ? `<div class="blog-list">${rows.map((p) => `<a class="blog-row" href="#/blog/${p.id}">
         ${p.cover_id ? `<img src="${imageUrl(p.id, p.cover_id)}" alt="" loading="lazy" />` : '<span class="ph"></span>'}
-        <span class="txt"><strong>${esc(p.title || p.caption.slice(0, 90))}</strong>
+        <span class="txt"><strong>${esc(p.title || p.topic || p.caption.slice(0, 90))}</strong>
           <small class="mute">${esc(p.created_by === "owner" ? "Tu" : p.created_by ?? "")} · ${esc(ago(p.updated_at ?? p.created_at))}${p.error && p.status !== "pubblicato" ? ' · <span class="neg">errore</span>' : ""}</small></span>
         ${badge(`blog-${p.status}`, BLOG_STATUS[p.status] ?? p.status)}
       </a>`).join("")}</div>` : '<p class="empty">Nessun articolo ancora.</p>'}`;
@@ -120,17 +136,16 @@ export function blogNew() {
   chosen = [];
   return `${head("Nuovo articolo", "", '<a href="#/blog">‹ Blog</a>')}
     <form id="blog-new" class="panel blog-form">
-      <label>Descrizione del post Instagram *
-        <textarea name="caption" rows="7" required minlength="20" maxlength="5000" placeholder="Incolla qui il testo del post, così com'è"></textarea></label>
-      <label>Link del post <input type="url" name="post_url" placeholder="https://www.instagram.com/p/…" /></label>
-      <label>Note per l'articolo
-        <textarea name="notes" rows="3" maxlength="5000" placeholder="Dettagli veri che nel post non ci sono: prezzi, piatti, orari, chi c'era. Facoltativo."></textarea>
-        <small>Indirizzi e orari li controlla Claude sui siti ufficiali; quello che non trova lo lascia fuori.</small></label>
+      <label>Titolo o argomento *
+        <input name="topic" required maxlength="200" placeholder="Es. La carbonara di Da Enzo a Trastevere" /></label>
+      <label>Descrizione *
+        <textarea name="caption" rows="7" required minlength="20" maxlength="5000" placeholder="Incolla la descrizione del post Instagram o scrivi cosa c'è da sapere: il posto, cosa si mangia, prezzi, atmosfera."></textarea>
+        <small>Titolo per Google, riassunto, indirizzo della pagina, indirizzi e orari dei posti: li sceglie e li controlla Claude.</small></label>
       <fieldset class="field"><legend>Foto *</legend>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-pick />
-        <small class="mute">La prima è la copertina. Sul sito ogni foto è orizzontale 16:9: sposta l'inquadratura con la barra. Meglio le foto originali, senza scritte.</small>
+        <small class="mute">La prima è la copertina. Sul sito le foto sono orizzontali: se serve, sposta l'inquadratura con la barra.</small>
         <div class="blog-picks" id="blog-picks"></div></fieldset>
-      <button type="submit" class="btn primary">Crea l'articolo con Claude</button>
+      <button type="submit" class="btn primary">Genera l'articolo</button>
     </form>`;
 }
 
@@ -155,56 +170,56 @@ const field = (name: string, label: string, value: unknown, extra = "", hint = "
 
 export function blogPost(post: Row, owner: boolean, writing: boolean) {
   const can = editable(post);
-  const ro = can ? "" : " disabled";
+  const ready = Boolean(post.body) && !writing;
   const images: Row[] = post.images ?? [];
   const status = badge(`blog-${post.status}`, BLOG_STATUS[post.status] ?? post.status);
-  const actions = [
-    can && post.body ? '<button type="button" class="btn" data-blog-preview>Anteprima</button>' : "",
-    can && post.body && post.status !== "revisione" ? '<button type="button" class="btn" data-blog-review>Chiedi revisione</button>' : "",
-    owner && can && post.body ? '<button type="button" class="btn" data-blog-changes>Chiedi modifiche</button>' : "",
-    owner && can && post.body ? '<button type="button" class="btn primary" data-blog-publish>Pubblica sul sito</button>' : "",
-  ].join("");
-  return `${head(esc(post.title || "Nuovo articolo"), actions, `<a href="#/blog">‹ Blog</a> · ${status} · di ${esc(post.created_by === "owner" ? "te" : post.created_by ?? "")}`)}
+  // The owner sends it online; a team member asks the owner to.
+  const actions = can && ready ? (owner
+    ? '<button type="button" class="btn primary" data-blog-publish>Pubblica online</button>'
+    : post.status === "revisione" ? "" : '<button type="button" class="btn primary" data-blog-review>Manda al titolare</button>') : "";
+  return `${head(esc(post.title || post.topic || "Nuovo articolo"), actions, `<a href="#/blog">‹ Blog</a> · ${status}${post.created_by && post.created_by !== "owner" ? ` · di ${esc(post.created_by)}` : ""}`)}
     ${writing ? `<p class="note blog-writing">Claude sta scrivendo l'articolo e controlla indirizzi e orari sul web: di solito 2–5 minuti. Non chiudere questa pagina.</p>` : ""}
     ${post.error && !writing && can ? `<p class="note neg">${esc(post.error)}</p>` : ""}
-    ${post.status === "modifiche" && post.review_note ? `<div class="note blog-changes"><strong>Modifiche richieste:</strong><p>${esc(post.review_note)}</p><small class="mute">Correggi a mano o usa «Riscrivi con Claude»: la nota va con la richiesta. Poi chiedi di nuovo la revisione.</small></div>` : ""}
-    ${post.status === "revisione" && owner ? '<p class="note">Da rivedere: leggi l\'anteprima, correggi se serve, poi «Pubblica sul sito» o «Chiedi modifiche».</p>' : ""}
-    ${post.status === "pubblicazione" ? `<p class="note">Mandato al sito: il controllo automatico costruisce il sito e lo pubblica in 3–5 minuti. ${post.pr_url ? `<a href="${esc(post.pr_url)}" target="_blank" rel="noopener">Vedi su GitHub</a>` : ""}</p>` : ""}
+    ${!post.body && !writing && can ? '<p><button type="button" class="btn primary" data-blog-generate>Genera l\'articolo</button></p>' : ""}
+    ${post.status === "modifiche" && post.review_note ? `<div class="note blog-changes"><strong>Modifiche richieste:</strong><p>${esc(post.review_note)}</p><small class="mute">Premi «Rigenera»: Claude tiene conto della nota.</small></div>` : ""}
+    ${post.status === "revisione" && !owner ? '<p class="note">Mandato al titolare: lo pubblica lui.</p>' : ""}
+    ${post.status === "pubblicazione" ? `<p class="note">Sta andando online: il sito si aggiorna in 3–5 minuti.</p>` : ""}
     ${post.status === "pubblicato" && post.slug ? `<p class="note pos">Online: <a href="/journal/${esc(post.slug)}/" target="_blank" rel="noopener">romesomuch.com/journal/${esc(post.slug)}/</a></p>` : ""}
-    <div id="blog-preview-box" hidden>${post.body ? preview(post) : ""}</div>
+    ${post.body && !writing ? `<section class="blog-show">
+        <h2>Su Google</h2>${google(post)}
+        <h2>Sul sito</h2>${preview(post)}
+      </section>` : ""}
+    ${can && ready ? `<section class="panel blog-form">
+        <h2>Non va bene?</h2>
+        <label>Cosa cambiare (facoltativo)<textarea name="instruction" rows="2" placeholder="Es. più corto, aggiungi il prezzo del menu (85 €), cambia la foto di copertina"></textarea></label>
+        <div class="actions"><button type="button" class="btn" data-blog-generate>Rigenera</button>
+          ${owner ? '<button type="button" class="btn" data-blog-changes>Rimanda indietro con una nota</button>' : ""}</div>
+      </section>` : ""}
     <form id="blog-edit" class="blog-edit" data-id="${post.id}">
-      <section class="panel blog-form">
-        <h2>Articolo</h2>
-        ${field("title", "Titolo", post.title, ro)}
-        ${field("excerpt", "Riassunto (una frase, sulle card)", post.excerpt, ro)}
-        <div class="two">${field("seo_title", "Titolo su Google (max 60)", post.seo_title, `${ro} maxlength="60"`)}
-          ${field("slug", "Indirizzo /journal/…", post.slug, `${ro} pattern="[a-z0-9]+(-[a-z0-9]+)*"`, "Minuscole e trattini")}</div>
-        ${field("seo_description", "Descrizione su Google (max 160)", post.seo_description, `${ro} maxlength="160"`)}
-        ${field("experiences", "Esperienze consigliate in fondo (id, separati da virgola)", post.experiences, ro)}
-        <label>Testo (Markdown: ## titoli, **grassetto**, foto come ![descrizione](foto-2))
-          <textarea name="body" rows="24" class="mono"${ro}>${esc(post.body ?? "")}</textarea></label>
-        ${can ? '<button type="submit" class="btn primary">Salva</button>' : ""}
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h2>Foto</h2>${can ? '<label class="btn small">Aggiungi foto<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-add-photos hidden /></label>' : ""}</div>
-        <p class="mute">La foto 1 è la copertina. Nel testo una foto è ![descrizione](foto-N). Il credito va sotto la foto (es. «Photo: [Nome locale](https://sito)»), vuoto se la foto è nostra.</p>
+      ${can && ready ? `<details class="panel blog-form"><summary><strong>Modifica a mano</strong> <small class="mute">facoltativo</small></summary>
+        ${field("title", "Titolo", post.title)}
+        ${field("excerpt", "Riassunto (sulle card)", post.excerpt)}
+        <div class="two">${field("seo_title", "Titolo su Google (max 60)", post.seo_title, ' maxlength="60"')}
+          ${field("slug", "Indirizzo /journal/…", post.slug, ' pattern="[a-z0-9]+(-[a-z0-9]+)*"')}</div>
+        ${field("seo_description", "Descrizione su Google (max 160)", post.seo_description, ' maxlength="160"')}
+        ${field("experiences", "Esperienze in fondo (id, separati da virgola)", post.experiences)}
+        <label>Testo (foto come ![descrizione](foto-2))<textarea name="body" rows="20" class="mono">${esc(post.body ?? "")}</textarea></label>
+        <button type="submit" class="btn primary">Salva</button>
+      </details>` : ""}
+      <details class="panel"${can && !post.body ? " open" : ""}><summary><strong>Foto</strong> <small class="mute">${images.length}</small></summary>
+        <div class="panel-head"><p class="mute">La 1 è la copertina. Credito sotto la foto solo se non è nostra (es. «Photo: [Locale](https://…)»).</p>
+          ${can ? '<label class="btn small">Aggiungi<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-add-photos hidden /></label>' : ""}</div>
         <div class="blog-images">${images.map((img, i) => `<div class="blog-image" data-image="${img.id}">
             <img src="${imageUrl(post.id, img.id)}" alt="" loading="lazy" />
             <div><strong>${img.position === 1 ? "Foto 1 · copertina" : `Foto ${img.position}`}</strong>
-              <label>Descrizione (alt)<input data-alt value="${esc(img.alt ?? "")}"${ro} /></label>
-              <label>Credito<input data-credit value="${esc(img.credit ?? "")}" placeholder="Photo: [Locale](https://…)"${ro} /></label>
+              <label>Credito<input data-credit value="${esc(img.credit ?? "")}" placeholder="vuoto = foto nostra"${can ? "" : " disabled"} /></label>
+              <input type="hidden" data-alt value="${esc(img.alt ?? "")}" />
               ${can ? `<span class="pick-actions">${i ? `<button type="button" class="btn small" data-move="-1">↑</button>` : ""}${i < images.length - 1 ? `<button type="button" class="btn small" data-move="1">↓</button>` : ""}
                 <button type="button" class="btn small" data-del-image>Elimina</button></span>` : ""}</div>
           </div>`).join("") || '<p class="empty">Nessuna foto.</p>'}</div>
-      </section>
-      ${can ? `<section class="panel blog-form">
-        <h2>${post.body ? "Riscrivi con Claude" : "Scrivi con Claude"}</h2>
-        ${post.body ? '<label>Cosa cambiare<textarea name="instruction" rows="3" placeholder="Es. più corto, aggiungi il prezzo del menu degustazione (85 €), togli la sezione sul parcheggio"></textarea><small>Claude riscrive partendo dalla bozza attuale. Salva prima le modifiche fatte a mano.</small></label>' : ""}
-        <button type="button" class="btn" data-blog-generate${writing ? " disabled" : ""}>${post.body ? "Riscrivi" : "Crea l'articolo"}</button>
-      </section>` : ""}
-      <details class="panel"><summary><strong>Il post di partenza</strong></summary>
-        <p class="notes">${esc(post.caption)}</p>${post.notes ? `<p class="notes">${esc(post.notes)}</p>` : ""}
-        ${post.post_url ? `<p><a href="${esc(post.post_url)}" target="_blank" rel="noopener">${esc(post.post_url)}</a></p>` : ""}</details>
+      </details>
+      <details class="panel"><summary><strong>Cosa hai scritto</strong></summary>
+        ${post.topic ? `<p><strong>${esc(post.topic)}</strong></p>` : ""}<p class="notes">${esc(post.caption)}</p></details>
       ${post.sources ? `<details class="panel"><summary><strong>Fonti controllate da Claude</strong></summary><p class="notes">${esc(post.sources)}</p></details>` : ""}
       ${can ? '<p><button type="button" class="link neg" data-blog-delete>Elimina articolo</button></p>' : ""}
     </form>`;
@@ -230,6 +245,17 @@ export function mountBlog(view: HTMLElement, api: Api, rerender: () => void, sta
       if (location.hash === `#/blog/${id}`) rerender();
     }
   }
+
+  // The preview iframe grows with the article (photos load after the text).
+  view.addEventListener("load", (event) => {
+    const frame = event.target as HTMLIFrameElement;
+    if (!frame.classList?.contains("blog-frame")) return;
+    const body = frame.contentDocument?.body;
+    if (!body) return;
+    const fit = () => { frame.style.height = `${body.scrollHeight}px`; };
+    new ResizeObserver(fit).observe(body);
+    fit();
+  }, true);
 
   view.addEventListener("change", async (event) => {
     const el = event.target as HTMLInputElement;
@@ -278,22 +304,17 @@ export function mountBlog(view: HTMLElement, api: Api, rerender: () => void, sta
         await (d.move ? api(path, { method: "PATCH", data: { move: Number(d.move) } }) : api(path, { method: "DELETE" }));
         rerender();
       } catch (error) { say((error as Error).message, true); }
-    } else if ("blogPreview" in d) {
-      const box = document.getElementById("blog-preview-box")!;
-      box.hidden = !box.hidden;
-      el.textContent = box.hidden ? "Anteprima" : "Chiudi anteprima";
-      if (!box.hidden) box.scrollIntoView({ behavior: "smooth" });
     } else if ("blogGenerate" in d) {
       const instruction = view.querySelector<HTMLTextAreaElement>("[name=instruction]")?.value ?? "";
       write(postId(), instruction);
     } else if ("blogReview" in d) {
       try {
         await api(`blog/${postId()}/review`, { method: "POST", data: {} });
-        say("Revisione chiesta: arriva un'email al titolare");
+        say("Mandato al titolare: gli arriva un'email");
         rerender();
       } catch (error) { say((error as Error).message, true); }
     } else if ("blogChanges" in d) {
-      const note = prompt("Cosa deve cambiare?");
+      const note = prompt("Cosa deve cambiare? Chi l'ha scritto vede la nota.");
       if (!note?.trim()) return;
       try {
         await api(`blog/${postId()}/changes`, { method: "POST", data: { note } });
@@ -301,7 +322,7 @@ export function mountBlog(view: HTMLElement, api: Api, rerender: () => void, sta
         rerender();
       } catch (error) { say((error as Error).message, true); }
     } else if ("blogPublish" in d) {
-      if (!confirm("Pubblicare l'articolo su romesomuch.com? Va online in 3–5 minuti e da qui non si modifica più.")) return;
+      if (!confirm("Mandare online l'articolo su romesomuch.com? Sarà visibile in 3–5 minuti.")) return;
       el.setAttribute("disabled", "");
       try {
         await api(`blog/${postId()}/publish`, { method: "POST", data: {} });

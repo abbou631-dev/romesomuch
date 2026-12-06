@@ -17,8 +17,8 @@ const notifyTo = (env) => env.CRM_NOTIFY ?? "romesomuch@gmail.com";
 export const STATUS = new Set(["bozza", "revisione", "modifiche", "pubblicazione", "pubblicato"]);
 // What the author may still change: a post sent for publishing belongs to GitHub.
 const editable = (post) => ["bozza", "revisione", "modifiche"].includes(post.status);
-const FIELDS = ["caption", "post_url", "notes", "slug", "title", "seo_title", "seo_description", "excerpt", "body", "experiences", "sources"];
-const LIMITS = { title: 200, seo_title: 60, seo_description: 160, excerpt: 400, slug: 80, body: 60000, caption: 5000, notes: 5000, sources: 20000 };
+const FIELDS = ["topic", "caption", "post_url", "notes", "slug", "title", "seo_title", "seo_description", "excerpt", "body", "experiences", "sources"];
+const LIMITS = { topic: 200, title: 200, seo_title: 60, seo_description: 160, excerpt: 400, slug: 80, body: 60000, caption: 5000, notes: 5000, sources: 20000 };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const by = (session) => (session.role === "team" ? session.name || session.email : "owner");
@@ -184,8 +184,9 @@ async function write(env, origin, post, instruction) {
     site.text || "(not available)",
     "",
     "# The post",
+    post.topic ? `Title or subject given by the team (in their words, maybe Italian; it is the subject, you choose the final English title): ${post.topic}` : "",
     post.post_url ? `Link: ${post.post_url}` : "",
-    "Caption:",
+    "Description (often the Instagram caption, maybe in Italian):",
     post.caption,
     post.notes ? `\nNotes from the team (they were there, these are facts):\n${post.notes}` : "",
   ];
@@ -434,7 +435,7 @@ export async function blogApi(request, env, path, session) {
 
   if (!id && method === "GET") {
     const { results } = await db.prepare(
-      `SELECT p.id, p.status, p.title, p.slug, p.caption, p.created_by, p.created_at, p.updated_at, p.published_at, p.pr_url, p.error,
+      `SELECT p.id, p.status, p.title, p.topic, p.slug, p.caption, p.created_by, p.created_at, p.updated_at, p.published_at, p.pr_url, p.error,
          (SELECT id FROM blog_images WHERE post_id = p.id ORDER BY position LIMIT 1) AS cover_id
        FROM blog_posts p ORDER BY p.status = 'pubblicato', p.id DESC LIMIT 200`,
     ).all();
@@ -442,9 +443,10 @@ export async function blogApi(request, env, path, session) {
   }
   if (!id && method === "POST") {
     const row = clean(await request.json());
-    if (!row.caption || row.caption.length < 20) throw new Invalid("Incolla la descrizione del post Instagram.");
-    const created = await db.prepare("INSERT INTO blog_posts (caption, post_url, notes, created_by) VALUES (?, ?, ?, ?) RETURNING id")
-      .bind(row.caption, row.post_url ?? null, row.notes ?? null, by(session)).first();
+    if (!row.topic) throw new Invalid("Scrivi il titolo o l'argomento.");
+    if (!row.caption || row.caption.length < 20) throw new Invalid("Scrivi la descrizione (anche quella del post Instagram).");
+    const created = await db.prepare("INSERT INTO blog_posts (topic, caption, post_url, notes, created_by) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind(row.topic, row.caption, row.post_url ?? null, row.notes ?? null, by(session)).first();
     return json(await load(env, created.id), 201);
   }
   if (action === "images" && path[3] && method === "GET") return imageFile(env, Number(path[3]));

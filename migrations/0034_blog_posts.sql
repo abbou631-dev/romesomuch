@@ -4,6 +4,7 @@
 -- which .github/workflows/journal-pr.yml builds and merges.
 CREATE TABLE blog_posts (
   id INTEGER PRIMARY KEY,
+  topic TEXT,                   -- the title or subject the author gives
   caption TEXT NOT NULL,        -- the Instagram post's text, the brief
   post_url TEXT,                -- the Instagram / TikTok link, if given
   notes TEXT,                   -- extra facts from the author (prices, hours...)

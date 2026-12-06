@@ -609,3 +609,10 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .blog-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; margin: 12px 0 4px; }
 .blog-preview .credit { display: block; font-size: 12px; color: var(--mute); }
 .blog-edit details summary { cursor: pointer; }
+.blog-show { margin-bottom: 16px; }
+.blog-show h2 { margin: 8px 0; }
+.blog-google { border: 1px solid var(--hair); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; max-width: 640px; font-family: Arial, sans-serif; }
+.blog-google small { color: #4d5156; }
+.blog-google strong { display: block; color: #1a0dab; font-size: 19px; font-weight: 400; margin: 4px 0 2px; }
+.blog-google p { margin: 0; color: #4d5156; font-size: 14px; }
+.blog-frame { width: 100%; min-height: 600px; border: 1px solid var(--hair); border-radius: 12px; display: block; background: #fff; }
