@@ -98,7 +98,7 @@ export function preview(post: Row) {
   const cover = images.find((i) => i.position === 1);
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><base target="_blank">
     <link rel="stylesheet" href="/admin/preview.css">
-    <style>body{margin:0;padding:24px 0 48px}.credit{display:block;font-size:13px;opacity:.7}.shot img,.article img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}.article h2{margin-top:1.6em}.article h3{margin:1.2em 0 .4em}</style></head>
+    <style>body{margin:0;padding:24px 0 48px}.credit{display:block;font-size:13px;opacity:.7}.shot img,.article img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}</style></head>
     <body><div class="wrap"><article class="article">
       <p class="crumb" style="opacity:1;color:var(--muted)"><a href="/journal/">← Journal</a></p>
       <h1>${esc(post.title ?? "")}</h1>

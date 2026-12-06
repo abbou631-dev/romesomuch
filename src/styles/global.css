@@ -405,7 +405,12 @@ select.sort{position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);
 /* A credit written on the line straight after the image lands in the same
    paragraph, which is what makes this pair selectable. */
 .article p img+em{display:block;margin-top:-14px;font-size:12.5px;font-style:normal;font-weight:500;color:var(--muted)}
-.article h2{margin-top:38px;font-size:clamp(24px,3.4vw,34px)}
+.article h2{margin:38px 0 14px;font-size:clamp(24px,3.4vw,34px);line-height:1}
+/* Questions under "Good to know" (and any sub-heading in a post): body type,
+   not the display face, so they read as questions and do not crowd the text. */
+.article h3{margin:26px 0 6px;font-family:var(--body);font-weight:700;font-size:18px;line-height:1.35;text-transform:none;letter-spacing:normal;color:var(--ink)}
+.article h2+h3{margin-top:18px}
+.article h3+p{margin-top:0}
 .article h2+p img{margin-top:18px}
 .article p{color:var(--ink-2);line-height:1.75;margin-bottom:16px}
 .article p:not(.crumb) a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
