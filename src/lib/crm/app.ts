@@ -7,6 +7,7 @@ import {
 } from "./ui";
 import { withFacebook } from "../../../server/crossposts.js";
 import { ugcSection, mountUgc, ugcInput } from "./ugc";
+import { blogList, blogNew, blogPost, mountBlog } from "./blog";
 
 const api = apiFor("/api/crm", "/crm/login/");
 const view = document.getElementById("view")!;
@@ -815,6 +816,16 @@ view.addEventListener("submit", (event) => {
   act(() => api("titles", { method: "POST", data: { brief } }), "Richiesta inviata all'agente");
 });
 
+// Blog: Journal articles from an Instagram post (src/lib/crm/blog.ts).
+const blogState = { writing: new Set<number>() };
+async function blogView(arg?: string) {
+  if (arg === "nuovo") view.innerHTML = blogNew();
+  else if (arg) {
+    const id = Number(arg);
+    view.innerHTML = blogPost(await api<Row>(`blog/${id}`), !isTeam(), blogState.writing.has(id));
+  } else view.innerHTML = await blogList(api);
+}
+
 // Notifiche: the owner's inbox. Access requests to the client area are
 // approved or refused here, without opening each client; the nav link shows
 // how many are waiting.
@@ -833,7 +844,7 @@ async function render() {
     a.classList.toggle("on", target === route || (route === "cliente" && target === "clienti"));
   });
   // The team lands on Video and never opens the owner's pages.
-  if (isTeam() && !["clienti", "cliente", "video", ...(canTitles ? ["titoli"] : []), ...(canUgc ? ["ugc"] : []), ...(canLeads ? ["leads"] : [])].includes(route)) {
+  if (isTeam() && !["clienti", "cliente", "video", "blog", ...(canTitles ? ["titoli"] : []), ...(canUgc ? ["ugc"] : []), ...(canLeads ? ["leads"] : [])].includes(route)) {
     location.hash = "#/video";
     return;
   }
@@ -852,6 +863,7 @@ async function render() {
     else if (route === "ugc") await ugcView();
     else if (route === "leads") await leadsView();
     else if (route === "titoli") await titlesView();
+    else if (route === "blog") await blogView(arg);
     else if (route === "collegamenti") await connectionsView();
     else if (route === "report") await reportsView();
     else if (route === "team") await teamView();
@@ -1023,6 +1035,7 @@ export async function start() {
       if (!((canTitles && href === "#/titoli") || (canUgc && href === "#/ugc") || (canLeads && href === "#/leads"))) a.remove();
     });
   }
+  mountBlog(view, api, render, blogState);
   addEventListener("hashchange", render);
   render();
 }
