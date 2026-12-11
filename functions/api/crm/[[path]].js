@@ -5,7 +5,7 @@ import {
   Invalid, json, redirect, today, lastDayOf, isMonth, addMonths, values, guarded, sameOrigin,
   sign, verify, setCookie, same, throttled, failed, succeeded,
 } from "../../../server/common.js";
-import { randomToken, sendLinks, sendTeamLink, teamCookie, sha256 } from "../../../server/access.js";
+import { randomToken, sendLinks, sendTeamLink, teamCookie, sha256, hashPassword, checkPassword } from "../../../server/access.js";
 import { reportList, reportText, reportSubject, sendReport } from "../../../server/reports.js";
 import { STAFF_COOKIE, VIEW_COOKIE, staffSession } from "../../../server/sessions.js";
 import { connections, refresh, tiktokAuthorizeUrl, tiktokExchange } from "../../../server/platforms.js";
@@ -431,7 +431,7 @@ const forTeam = (client) => Object.fromEntries(TEAM_CLIENT.map((k) => [k, client
 async function team(request, env, url, id) {
   const db = env.CRM_DB;
   if (!id && request.method === "GET") {
-    return json((await db.prepare("SELECT id, name, email, can_titles, can_ugc, can_leads, last_seen, created_at FROM team_members ORDER BY name COLLATE NOCASE").all()).results);
+    return json((await db.prepare("SELECT id, name, email, can_titles, can_ugc, can_leads, last_seen, created_at, password_hash IS NOT NULL AS has_password FROM team_members ORDER BY name COLLATE NOCASE").all()).results);
   }
   if (!id && request.method === "POST") {
     const body = await request.json();
@@ -441,9 +441,14 @@ async function team(request, env, url, id) {
       `INSERT INTO team_members (name, email) VALUES (?, ?)
        ON CONFLICT(email) DO UPDATE SET name = coalesce(excluded.name, name) RETURNING *`,
     ).bind(String(body.name ?? "").trim() || null, email).first();
-    await sendTeamLink(env, url.origin, member, {
-      minutes: 7 * 1440, intro: "ti abbiamo dato accesso al CRM RomeSoMuch: puoi vedere i clienti e inserire i video.",
-    });
+    // With a password the owner hands it over; without, an emailed link.
+    if (body.password) {
+      await db.prepare("UPDATE team_members SET password_hash = ? WHERE id = ?").bind(await hashPassword(teamPassword(body.password)), member.id).run();
+    } else {
+      await sendTeamLink(env, url.origin, member, {
+        minutes: 7 * 1440, intro: "ti abbiamo dato accesso al CRM RomeSoMuch: puoi vedere i clienti e inserire i video.",
+      });
+    }
     return json({ ok: true }, 201);
   }
   if (id && request.method === "PATCH") {
@@ -451,6 +456,12 @@ async function team(request, env, url, id) {
     const body = await request.json();
     for (const flag of ["can_titles", "can_ugc", "can_leads"]) {
       if (flag in body) await db.prepare(`UPDATE team_members SET ${flag} = ? WHERE id = ?`).bind(body[flag] ? 1 : 0, id).run();
+    }
+    // A new password, or null to remove it (back to links only). Either way
+    // the member's open sessions end, so an old password stops at once.
+    if ("password" in body) {
+      const hash = body.password ? await hashPassword(teamPassword(body.password)) : null;
+      await db.prepare("UPDATE team_members SET password_hash = ?, session_version = session_version + 1 WHERE id = ?").bind(hash, id).run();
     }
     return json({ ok: true });
   }
@@ -461,12 +472,31 @@ async function team(request, env, url, id) {
   return json({ error: "Non trovato." }, 404);
 }
 
-// The CRM sign-in page's "team" form: a link by email, same answer either way.
+const teamPassword = (value) => {
+  const password = String(value);
+  if (password.length < 8) throw new Invalid("La password deve avere almeno 8 caratteri.");
+  if (password.length > 200) throw new Invalid("Password troppo lunga.");
+  return password;
+};
+
+// The CRM sign-in page's "team" form: email + password, or (button "Mandami
+// il link", no password) a link by email, with the same answer either way.
 async function teamLogin(request, env) {
   if (await throttled(env, request)) return redirect("/crm/login/?e=troppi");
-  await failed(env, request);
-  const email = String((await request.formData()).get("email") ?? "").trim().toLowerCase();
+  const data = await request.formData();
+  const email = String(data.get("email") ?? "").trim().toLowerCase();
+  const password = data.get("link") ? "" : String(data.get("password") ?? "");
   const member = email && await env.CRM_DB.prepare("SELECT * FROM team_members WHERE email = ?").bind(email).first();
+  if (password) {
+    if (!member || !(await checkPassword(password, member.password_hash))) {
+      await failed(env, request);
+      return redirect("/crm/login/?e=team");
+    }
+    await succeeded(env, request);
+    await env.CRM_DB.prepare("UPDATE team_members SET last_seen = datetime('now') WHERE id = ?").bind(member.id).run();
+    return redirect("/crm/b2b/#/video", { "Set-Cookie": await teamCookie(env, member) });
+  }
+  await failed(env, request);
   if (member) await sendTeamLink(env, new URL(request.url).origin, member);
   return redirect("/crm/login/?inviata=1");
 }

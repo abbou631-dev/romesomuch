@@ -78,3 +78,26 @@ export async function sendTeamLink(env, origin, member, { minutes = LINK_MINUTES
     text: `Ciao${member.name ? ` ${member.name.split(" ")[0]}` : ""},\n\n${intro ?? "ecco il link per entrare nel CRM RomeSoMuch."}\n\n${origin}/api/crm/team-enter?t=${token}\n\nIl link vale ${valid}. Una volta dentro resti collegato su questo dispositivo: la prossima volta apri ${origin}/crm/.\nSe non l'hai chiesto tu, ignora questa email.\n\nRomeSoMuch`,
   });
 }
+
+// Team passwords, set by the owner on the Team page: PBKDF2-SHA256 with a
+// random salt, stored as "pbkdf2$<iterations>$<salt hex>$<hash hex>".
+const PBKDF2_ITERATIONS = 100000; // the most Workers allow
+const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const fromHex = (text) => new Uint8Array(text.match(/../g).map((h) => parseInt(h, 16)));
+async function pbkdf2(password, salt, iterations) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
+}
+export async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${hex(salt)}$${await pbkdf2(password, salt, PBKDF2_ITERATIONS)}`;
+}
+export async function checkPassword(password, stored) {
+  const [kind, iterations, salt, hash] = String(stored ?? "").split("$");
+  if (kind !== "pbkdf2" || !hash) return false;
+  const got = await pbkdf2(password, fromHex(salt), Number(iterations));
+  // Constant-time compare of two equal-length hex strings.
+  let diff = got.length ^ hash.length;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ hash.charCodeAt(i % hash.length);
+  return diff === 0;
+}

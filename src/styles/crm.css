@@ -616,3 +616,11 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .blog-google strong { display: block; color: #1a0dab; font-size: 19px; font-weight: 400; margin: 4px 0 2px; }
 .blog-google p { margin: 0; color: #4d5156; font-size: 14px; }
 .blog-frame { width: 100%; min-height: 600px; border: 1px solid var(--hair); border-radius: 12px; display: block; background: #fff; }
+
+/* Esperienze: drag handle to reorder the tiles. */
+.tour-tile { position: relative; }
+.tour-tile .grip { position: absolute; top: 10px; right: 10px; padding: 6px 8px; font-size: 18px; line-height: 1; color: var(--mute, #999); cursor: grab; touch-action: none; user-select: none; border-radius: 8px; }
+.tour-tile .grip:hover { background: var(--wash); color: var(--ink); }
+.tour-tile.dragging { opacity: .6; border-color: var(--ink); transform: none; }
+.tour-tiles:has(.dragging) .tour-tile { transition: none; }
+.close-days { align-items: end; flex-wrap: wrap; gap: 10px; }

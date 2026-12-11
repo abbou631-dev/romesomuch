@@ -398,7 +398,8 @@ const weekdaysText = (w: string) => DAYS.filter(([k]) => w.includes(k)).map(([, 
 
 function tile(t: Row) {
   const m = sum.by_tour?.[t.slug] ?? { n: 0, deposits: 0 };
-  return `<a class="tour-tile${t.active ? "" : " off"}" href="#/esperienze/${esc(t.slug)}">
+  return `<a class="tour-tile${t.active ? "" : " off"}" href="#/esperienze/${esc(t.slug)}" data-slug="${esc(t.slug)}">
+    <span class="grip" data-grip title="Trascina per spostare" aria-hidden="true">⠿</span>
     <span class="ico">${icon(t.slug, 28)}</span>
     <strong>${esc(t.title)}</strong>
     <small>${t.price_tiers ? `da ${eur(t.price_cents)} a gruppo` : `${eur(t.price_cents)} ${UNIT[t.unit] ?? ""}`} · ${depositText(t)}${t.verify ? " · da accettare" : ""}</small>
@@ -407,7 +408,7 @@ function tile(t: Row) {
 }
 
 function toursView() {
-  view.innerHTML = `${head("Esperienze", "", "Tocca un'esperienza per vederne e cambiarne le impostazioni. Le modifiche valgono subito anche sul sito.")}
+  view.innerHTML = `${head("Esperienze", "", "Tocca un'esperienza per vederne e cambiarne le impostazioni. Trascina ⠿ per cambiare l'ordine. Le modifiche valgono subito anche sul sito.")}
     <div class="tour-tiles">${tours.map(tile).join("")}</div>`;
 }
 
@@ -434,7 +435,12 @@ function tourView(t: Row) {
     <h2>Giorni chiusi</h2>
     <div class="closures">${t.closures.map((d: string) =>
       `<span class="chip">${day(d)} <button class="link" data-open-day="${esc(t.slug)}|${d}" aria-label="Riapri ${day(d)}">✕</button></span>`).join("") || '<span class="mute">Nessuno</span>'}</div>
-    <div class="filters" style="margin:10px 0 0"><label>Chiudi un giorno<input type="date" min="${today()}" data-close-day="${esc(t.slug)}" /></label></div>
+    <form class="filters close-days" style="margin:10px 0 0" data-close-days="${esc(t.slug)}">
+      <label>Dal<input type="date" name="from" min="${today()}" required /></label>
+      <label>Fino al<input type="date" name="to" min="${today()}" /></label>
+      <button class="btn" type="submit">Chiudi</button>
+    </form>
+    <small class="mute">Per un giorno solo lascia vuoto "Fino al".</small>
     </section>
     ${previewPanel(`tours/catalog/${t.slug}`, Boolean(t.verify), "esempio: 2 ospiti fra 7 giorni")}`;
   loadPreview();
@@ -613,6 +619,7 @@ view.addEventListener("click", (event) => {
   // A tap anywhere on a booking row, except its links and buttons, opens it.
   const openRow = target.closest<HTMLElement>("tr[data-open]");
   if (openRow && !target.closest("a, button")) { location.hash = `#/prenotazione/${openRow.dataset.open}`; return; }
+  if (target.closest("[data-grip]")) { event.preventDefault(); return; }
   const tileLink = (event.target as HTMLElement).closest<HTMLAnchorElement>("a.tour-tile");
   if (tileLink) editNext = tileLink.getAttribute("href")!.split("/").pop()!;
   const el = (event.target as HTMLElement).closest<HTMLElement>("button");
@@ -666,10 +673,55 @@ view.addEventListener("change", (event) => {
   if ("sort" in el.dataset) { sort = el.value; render(); return; }
   if ("slug" in el.dataset) { slug = el.value; render(); }
   else if ("q" in el.dataset) { query = el.value.trim(); render(); }
-  else if (el.dataset.closeDay && el.value) {
-    act(() => api(`tours/catalog/${el.dataset.closeDay}/closures`, { method: "POST", data: { date: el.value } }), "Giorno chiuso: nessuno può più prenotarlo");
-  }
 });
+
+// Closing days waits for the button: a date field fires "change" while the
+// year is still being typed (0002, 0020, 0202…), which saved wrong days and
+// redrew the page mid-typing.
+view.addEventListener("submit", (event) => {
+  const f = event.target as HTMLFormElement;
+  if (!f.dataset.closeDays) return;
+  event.preventDefault();
+  const from = (f.elements.namedItem("from") as HTMLInputElement).value;
+  const to = (f.elements.namedItem("to") as HTMLInputElement).value || from;
+  if (to < from) { say("La data finale viene prima di quella iniziale", true); return; }
+  act(() => api(`tours/catalog/${f.dataset.closeDays}/closures`, { method: "POST", data: { from, to } }),
+    from === to ? "Giorno chiuso: nessuno può più prenotarlo" : "Giorni chiusi: nessuno può più prenotarli");
+});
+
+// Esperienze: drag a tile by its ⠿ handle to reorder (mouse and touch, via
+// pointer events); the new order is saved when it is dropped.
+let dragged: HTMLElement | null = null;
+view.addEventListener("pointerdown", (event) => {
+  const grip = (event.target as HTMLElement).closest<HTMLElement>("[data-grip]");
+  if (!grip) return;
+  event.preventDefault();
+  dragged = grip.closest<HTMLElement>(".tour-tile");
+  dragged?.classList.add("dragging");
+});
+// On document, not the tile: moving the tile in the DOM drops pointer capture.
+document.addEventListener("pointermove", (event) => {
+  if (!dragged) return;
+  const over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(".tour-tile");
+  if (!over || over === dragged) return;
+  const box = over.getBoundingClientRect();
+  // A grid row reads left to right; a single column (phones) top to bottom.
+  const column = box.width > over.parentElement!.clientWidth * 0.6;
+  const before = column ? event.clientY < box.top + box.height / 2 : event.clientX < box.left + box.width / 2;
+  over.parentElement!.insertBefore(dragged, before ? over : over.nextSibling);
+});
+const drop = () => {
+  if (!dragged) return;
+  dragged.classList.remove("dragging");
+  dragged = null;
+  const slugs = [...view.querySelectorAll<HTMLElement>(".tour-tile")].map((x) => x.dataset.slug!);
+  if (slugs.join() === tours.map((t) => t.slug).join()) return;
+  api("tours/catalog/order", { method: "PUT", data: { slugs } })
+    .then(() => { tours = slugs.map((x) => tours.find((t) => t.slug === x)!); say("Ordine salvato"); })
+    .catch((error) => { say((error as Error).message, true); render(); });
+};
+document.addEventListener("pointerup", drop);
+document.addEventListener("pointercancel", drop);
 
 export function start() {
   bindBot(view, render);

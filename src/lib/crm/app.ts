@@ -750,25 +750,32 @@ async function sendReports(ids: number[]) {
   return `${mails} email inviate per ${month(reportMonth)}`;
 }
 
-// The owner's list of team members: they sign in by emailed link and see
-// only Clienti and Video.
+// The owner's list of team members: they sign in with the password the owner
+// sets here (or by emailed link) and see only Clienti and Video.
 async function teamView() {
   const members = await api<Row[]>("team");
   view.innerHTML = `${head("Team", '<button class="btn primary" data-add-member>+ Aggiungi al team</button>',
       "Chi è nel team vede solo Clienti e Video: inserisce i video, niente canoni, pagamenti, documenti, report o accessi. Titoli video, UGC e Leads solo se li attivi tu.")}
     <section class="panel">${members.length ? `<ul class="list">${members.map((m) => `<li><div><strong>${esc(m.name || m.email)}</strong>
-      <small>${esc(m.email)} · ultimo accesso ${m.last_seen ? ago(m.last_seen.replace(" ", "T") + "Z") : "mai"}</small></div>
+      <small>${esc(m.email)} · ${m.has_password ? "con password" : "solo link via email"} · ultimo accesso ${m.last_seen ? ago(m.last_seen.replace(" ", "T") + "Z") : "mai"}</small></div>
       <div class="end"><label class="check"><input type="checkbox" data-member-titles="${m.id}"${m.can_titles ? " checked" : ""} /> Titoli video</label>
         <label class="check"><input type="checkbox" data-member-ugc="${m.id}"${m.can_ugc ? " checked" : ""} /> UGC</label>
         <label class="check"><input type="checkbox" data-member-leads="${m.id}"${m.can_leads ? " checked" : ""} /> Leads</label>
+        <button class="link" data-member-password="${m.id}">${m.has_password ? "Cambia password" : "Crea password"}</button>
+        ${m.has_password ? `<button class="link" data-member-nopassword="${m.id}">Togli password</button>` : ""}
         <button class="link danger" data-remove-member="${m.id}">Rimuovi</button></div></li>`).join("")}</ul>`
       : '<p class="empty">Nessuno ancora. Aggiungi un membro: riceve un\'email con il link per entrare.</p>'}</section>
-    <p class="explain">Per entrare: romesomuch.com/crm/ › "Fai parte del team?" › la sua email › il link che riceve. Resta collegato su quel dispositivo.</p>`;
+    <p class="explain">Per entrare: romesomuch.com/crm/ › "Fai parte del team?" › la sua email e la password che gli hai dato (senza password: il link che riceve per email). Resta collegato su quel dispositivo. Cambiare o togliere la password lo scollega subito.</p>`;
 }
+const memberPassword = (id: number) =>
+  form("Password per il CRM", [
+    { name: "password", label: "Nuova password", required: true, hint: "Almeno 8 caratteri. Comunicala tu alla persona: non la vedrai più." },
+  ], {}, (d) => api(`team/${id}`, { method: "PATCH", data: { password: d.password } }), render);
 const addMember = () =>
   form("Aggiungi al team", [
     { name: "name", label: "Nome" },
-    { name: "email", label: "Email", type: "email", required: true, hint: "Riceve subito un'email con il link per entrare (vale 7 giorni)" },
+    { name: "email", label: "Email", type: "email", required: true },
+    { name: "password", label: "Password (facoltativa)", hint: "Almeno 8 caratteri: comunicala tu. Se la lasci vuota riceve un'email con il link per entrare (vale 7 giorni)" },
   ], {}, (d) => api("team", { method: "POST", data: d }), render);
 
 // ---- video titles ------------------------------------------------------------------
@@ -925,6 +932,11 @@ view.addEventListener("click", (event) => {
     el.closest(".note")?.remove();
   } else if ("addMember" in d) {
     addMember();
+  } else if (d.memberPassword) {
+    memberPassword(Number(d.memberPassword));
+  } else if (d.memberNopassword) {
+    if (!confirm("Togliere la password? Potrà entrare solo con il link via email, e viene scollegato subito.")) return;
+    act(() => api(`team/${d.memberNopassword}`, { method: "PATCH", data: { password: null } }), "Password tolta");
   } else if (d.removeMember) {
     if (!confirm("Togliere questa persona dal team? Viene scollegata subito.")) return;
     act(() => api(`team/${d.removeMember}`, { method: "DELETE" }), "Rimosso dal team");

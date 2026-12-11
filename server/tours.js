@@ -862,10 +862,17 @@ export async function crmApi(request, env, path) {
   }
   if (what === "catalog" && !key && method === "GET") {
     const [{ results: tours }, { results: closures }] = await db.batch([
-      db.prepare("SELECT * FROM tours ORDER BY title"),
+      db.prepare("SELECT * FROM tours ORDER BY position IS NULL, position, title"),
       db.prepare("SELECT slug, date FROM tour_closures WHERE date >= ? ORDER BY date").bind(today()),
     ]);
     return json(tours.map((t) => ({ ...parseTour(t), closures: closures.filter((c) => c.slug === t.slug).map((c) => c.date) })));
+  }
+  // CRM Esperienze, drag and drop: the slugs in their new order.
+  if (what === "catalog" && key === "order" && method === "PUT") {
+    const { slugs } = await request.json();
+    if (!Array.isArray(slugs) || !slugs.every((x) => typeof x === "string")) throw new Invalid("Ordine non valido.");
+    await db.batch(slugs.map((x, i) => db.prepare("UPDATE tours SET position = ? WHERE slug = ?").bind(i + 1, x)));
+    return json({ ok: true });
   }
   if (what === "catalog" && key) {
     const tour = await getTour(env, key);
@@ -878,11 +885,19 @@ export async function crmApi(request, env, path) {
       }
       return json(parseTour(await db.prepare("SELECT * FROM tours WHERE slug = ?").bind(key).first()));
     }
+    // One day ({ date }) or every day from..to, today or later.
     if (action === "closures" && method === "POST") {
-      const { date } = await request.json();
-      if (!isDate(date)) throw new Invalid("Data non valida.");
-      await db.prepare("INSERT OR IGNORE INTO tour_closures (slug, date) VALUES (?, ?)").bind(key, date).run();
-      return json({ ok: true });
+      const body = await request.json();
+      const from = body.from ?? body.date;
+      const to = body.to || from;
+      if (!isDate(from) || !isDate(to)) throw new Invalid("Data non valida.");
+      if (from < today()) throw new Invalid("Non puoi chiudere un giorno già passato.");
+      if (to < from) throw new Invalid("La data finale viene prima di quella iniziale.");
+      const days = [];
+      for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+      if (days.length > 366) throw new Invalid("Al massimo un anno alla volta.");
+      await db.batch(days.map((d) => db.prepare("INSERT OR IGNORE INTO tour_closures (slug, date) VALUES (?, ?)").bind(key, d)));
+      return json({ ok: true, closed: days.length });
     }
     // What a guest of this experience receives, sent to the owner to check.
     if (action === "sample-email" && method === "POST") {
