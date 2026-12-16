@@ -1,4 +1,4 @@
-// Run every minute: the WhatsApp follow-ups; at 2:00 UTC the review of the
+// Run every minute: the WhatsApp follow-ups and the blog articles Claude is writing; at 2:00 UTC the review of the
 // day's WhatsApp chats; every hour, the review requests; every night, fresh metrics for every video; every morning,
 // the day-before emails of tour bookings; every afternoon, the WhatsApp
 // sequence; on the 1st, the
@@ -61,6 +61,16 @@ async function whatsappSequence(env) {
   }
 }
 
+// Every minute: takes the blog articles Claude finished writing in the
+// Message Batches API and sends the next step (server/blog.js advanceAll).
+async function blogBatches(env) {
+  const response = await fetch(`${env.SITE}/api/crm/blog-batches`, {
+    method: "POST",
+    headers: { "X-Cron-Key": env.CRON_KEY, Origin: env.SITE },
+  });
+  if (!response.ok) console.log("blog batches", response.status, await response.text());
+}
+
 // Every hour: one nudge to the WhatsApp followers who stopped answering a
 // few hours ago (server/bot.js).
 async function whatsappFollowups(env) {
@@ -90,6 +100,7 @@ export default {
     const hour = at.getUTCHours();
     // A failed follow-up run must not stop the daily jobs.
     await whatsappFollowups(env).catch((e) => console.log("whatsapp followups failed", e));
+    await blogBatches(env).catch((e) => console.log("blog batches failed", e));
     if (at.getUTCMinutes() !== 0) return;
     await tourReviews(env).catch((e) => console.log("tour reviews failed", e));
     if (hour === 2) return whatsappReview(env);

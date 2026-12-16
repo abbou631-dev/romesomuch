@@ -26,7 +26,21 @@ const loadImage = (url: string) => new Promise<HTMLImageElement>((ok, fail) => {
 
 // Full width, height = width × 9/16, the window moved by `focus` (0 top, 100
 // bottom); a panorama keeps the full height and is cut in the middle. Never upscaled.
-async function crop(pick: Pick): Promise<Blob> {
+const jpeg = (canvas: HTMLCanvasElement) => new Promise<Blob>((ok, fail) =>
+  canvas.toBlob((b) => (b ? ok(b) : fail(new Error("Ritaglio non riuscito."))), "image/jpeg", 0.86));
+
+// Claude reads a 1024-pixel copy: enough to see the photo, about a third of the tokens.
+const SMALL_WIDTH = 1024;
+function shrink(canvas: HTMLCanvasElement) {
+  if (canvas.width <= SMALL_WIDTH) return canvas;
+  const small = document.createElement("canvas");
+  small.width = SMALL_WIDTH;
+  small.height = Math.round((canvas.height * SMALL_WIDTH) / canvas.width);
+  small.getContext("2d")!.drawImage(canvas, 0, 0, small.width, small.height);
+  return small;
+}
+
+async function crop(pick: Pick): Promise<{ full: Blob; small: Blob }> {
   const img = await loadImage(pick.url);
   const w = img.naturalWidth;
   const h = img.naturalHeight;
@@ -38,7 +52,7 @@ async function crop(pick: Pick): Promise<Blob> {
   canvas.width = outW;
   canvas.height = Math.round((outW * 9) / 16);
   canvas.getContext("2d")!.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("Ritaglio non riuscito."))), "image/jpeg", 0.86));
+  return { full: await jpeg(canvas), small: await jpeg(shrink(canvas)) };
 }
 
 async function picks(files: FileList | null): Promise<Pick[]> {
@@ -64,7 +78,11 @@ const pickCard = (p: Pick, i: number) => `<figure class="blog-pick">
 async function uploadPicks(api: Api, postId: number, list: Pick[]) {
   if (!list.length) return;
   const body = new FormData();
-  for (const [i, p] of list.entries()) body.append("file", new File([await crop(p)], `foto-${i + 1}.jpeg`, { type: "image/jpeg" }));
+  for (const [i, p] of list.entries()) {
+    const { full, small } = await crop(p);
+    body.append("file", new File([full], `foto-${i + 1}.jpeg`, { type: "image/jpeg" }));
+    body.append("small", new File([small], `foto-${i + 1}-small.jpeg`, { type: "image/jpeg" }));
+  }
   await api(`blog/${postId}/images`, { method: "POST", body });
 }
 
@@ -154,17 +172,6 @@ function drawPicks() {
   if (box) box.innerHTML = chosen.map(pickCard).join("");
 }
 
-// Claude takes a few minutes; the request stays open and the answer is JSON
-// after some keep-alive spaces (see slowJson in server/blog.js).
-async function generate(postId: number, instruction = "") {
-  const response = await fetch(`/api/crm/blog/${postId}/generate`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instruction }),
-  });
-  const body = JSON.parse((await response.text()) || "{}");
-  if (!response.ok || body.error) throw new Error(body.error ?? `Errore ${response.status}`);
-  return body as Row;
-}
-
 const field = (name: string, label: string, value: unknown, extra = "", hint = "") =>
   `<label>${label}<input name="${name}" value="${esc(value ?? "")}"${extra} />${hint ? `<small>${hint}</small>` : ""}</label>`;
 
@@ -178,7 +185,7 @@ export function blogPost(post: Row, owner: boolean, writing: boolean) {
     ? '<button type="button" class="btn primary" data-blog-publish>Pubblica online</button>'
     : post.status === "revisione" ? "" : '<button type="button" class="btn primary" data-blog-review>Manda al titolare</button>') : "";
   return `${head(esc(post.title || post.topic || "Nuovo articolo"), actions, `<a href="#/blog">‹ Blog</a> · ${status}${post.created_by && post.created_by !== "owner" ? ` · di ${esc(post.created_by)}` : ""}`)}
-    ${writing ? `<p class="note blog-writing">Claude sta scrivendo l'articolo e controlla indirizzi e orari sul web: di solito 2–5 minuti. Non chiudere questa pagina.</p>` : ""}
+    ${writing ? `<p class="note blog-writing">Claude sta scrivendo l'articolo e controlla indirizzi e orari sul web. Lavora in coda a metà prezzo: di solito 5–30 minuti, a volte qualche ora. Puoi chiudere la pagina: quando è pronto arriva un'email.</p>` : ""}
     ${post.error && !writing && can ? `<p class="note neg">${esc(post.error)}</p>` : ""}
     ${!post.body && !writing && can ? '<p><button type="button" class="btn primary" data-blog-generate>Genera l\'articolo</button></p>' : ""}
     ${post.status === "modifiche" && post.review_note ? `<div class="note blog-changes"><strong>Modifiche richieste:</strong><p>${esc(post.review_note)}</p><small class="mute">Premi «Rigenera»: Claude tiene conto della nota.</small></div>` : ""}
@@ -233,12 +240,14 @@ export function blogPost(post: Row, owner: boolean, writing: boolean) {
 export function mountBlog(view: HTMLElement, api: Api, rerender: () => void, state: { writing: Set<number> }) {
   const postId = () => Number(view.querySelector<HTMLFormElement>("#blog-edit")?.dataset.id);
 
+  // Claude works in the Message Batches API: the request only queues it, and
+  // the page (see blogView in app.ts) asks again every half minute.
   async function write(id: number, instruction = "") {
     state.writing.add(id);
     rerender();
     try {
-      await generate(id, instruction);
-      say("Articolo pronto: rileggilo");
+      await api(`blog/${id}/generate`, { method: "POST", data: { instruction } });
+      say("Claude ha iniziato a scrivere");
     } catch (error) {
       say((error as Error).message, true);
     } finally {

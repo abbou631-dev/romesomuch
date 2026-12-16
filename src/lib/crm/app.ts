@@ -825,11 +825,20 @@ view.addEventListener("submit", (event) => {
 
 // Blog: Journal articles from an Instagram post (src/lib/crm/blog.ts).
 const blogState = { writing: new Set<number>() };
+let blogTimer = 0;
 async function blogView(arg?: string) {
+  clearTimeout(blogTimer);
   if (arg === "nuovo") view.innerHTML = blogNew();
   else if (arg) {
     const id = Number(arg);
-    view.innerHTML = blogPost(await api<Row>(`blog/${id}`), !isTeam(), blogState.writing.has(id));
+    const post = await api<Row>(`blog/${id}`);
+    view.innerHTML = blogPost(post, !isTeam(), blogState.writing.has(id) || Boolean(post.batch_id));
+    // While Claude writes, ask again every half minute (the server takes the result).
+    if (post.batch_id) {
+      blogTimer = window.setTimeout(() => {
+        if (location.hash === `#/blog/${id}`) blogView(arg).catch(() => {});
+      }, 30000);
+    }
   } else view.innerHTML = await blogList(api);
 }
 

@@ -12,7 +12,7 @@ import { connections, refresh, tiktokAuthorizeUrl, tiktokExchange } from "../../
 import { upload, download, removeFiles } from "../../../server/files.js";
 import { crmApi as toursApi } from "../../../server/tours.js";
 import { crmApi as botApi } from "../../../server/bot.js";
-import { blogApi } from "../../../server/blog.js";
+import { advanceAll, blogApi } from "../../../server/blog.js";
 
 const SESSION_DAYS = 30;
 
@@ -622,6 +622,11 @@ export async function onRequest({ request, env, params }) {
   if (path[0] === "refresh" && path.length === 1 && request.method === "POST" && env.CRON_KEY
       && await same(request.headers.get("X-Cron-Key") ?? "", env.CRON_KEY)) {
     return guarded(() => api(request, env, path, { role: "owner" }));
+  }
+  // Every minute (the same cron): the blog articles Claude is writing in batches.
+  if (path[0] === "blog-batches" && path.length === 1 && request.method === "POST" && env.CRON_KEY
+      && await same(request.headers.get("X-Cron-Key") ?? "", env.CRON_KEY)) {
+    return guarded(async () => json(await advanceAll(env)));
   }
   const session = await staffSession(request, env);
   if (!session) {

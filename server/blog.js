@@ -49,16 +49,21 @@ function clean(body) {
 async function addImages(env, postId, request) {
   const form = await request.formData();
   const files = form.getAll("file").filter((f) => f instanceof File && f.size);
+  // The browser also sends a small copy of each photo, in the same order: Claude
+  // reads that one (fewer tokens), the site gets the full one.
+  const smalls = form.getAll("small");
   if (!files.length) throw new Invalid("Nessuna foto.");
   const db = env.CRM_DB;
   const { n, top } = await db.prepare("SELECT count(*) AS n, coalesce(max(position), 0) AS top FROM blog_images WHERE post_id = ?").bind(postId).first();
   if (n + files.length > MAX_IMAGES) throw new Invalid(`Massimo ${MAX_IMAGES} foto per articolo.`);
   let position = top;
-  for (const file of files) {
+  for (const [i, file] of files.entries()) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Invalid("Solo foto JPEG, PNG o WebP.");
     if (file.size > MAX_IMAGE_BYTES) throw new Invalid("Una foto supera 4 MB.");
     const key = `blog/${crypto.randomUUID()}`;
     await env.CRM_FILES.put(key, file.stream());
+    const small = smalls[i];
+    if (small instanceof File && small.type === "image/jpeg" && small.size && small.size < 1024 * 1024) await env.CRM_FILES.put(`${key}.small`, small.stream());
     position += 1;
     await db.prepare("INSERT INTO blog_images (post_id, position, file_key, mime) VALUES (?, ?, ?, ?)").bind(postId, position, key, file.type).run();
   }
@@ -164,12 +169,30 @@ async function siteMap(origin) {
   return { text, experienceIds: [...new Set(experienceIds)], journalSlugs };
 }
 
-// US dollars at Claude Opus 5.5 list prices: $4 / $20 per million tokens in / out,
-// cache writes 1.25x, cache reads $0.20; web searches $10 per 1,000 (fetches are free).
-const cost = (s) => Math.round((s.input * 4 + s.cacheWrite * 5 + s.cacheRead * 0.2 + s.output * 20) / 1e4 + s.searches) / 100;
+// US dollars at list prices for Claude Opus 5.5 through the Message Batches API:
+// half of $4 / $20 per million tokens in / out (cache writes 1.25x, cache reads
+// $0.20, before the discount); web searches $10 per 1,000 at full price; fetches free.
+const cost = (s) => Math.round((s.input * 4 + s.cacheWrite * 5 + s.cacheRead * 0.2 + s.output * 20) / 2e4 + s.searches) / 100;
+const MAX_ROUNDS = 6;
+// The conversation with Claude between batches, kept 3 days.
+const runKey = (id) => `blog-run/${id}`;
 
-async function write(env, origin, post, instruction) {
+const anthropic = (env) => {
   if (!env.ANTHROPIC_API_KEY) throw new Invalid("Manca la chiave ANTHROPIC_API_KEY sul server.");
+  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
+};
+
+const tools = (experienceIds) => [
+  { type: "web_search_20260318", name: "web_search", max_uses: 15 },
+  // An official page's hours and address fit in far less; a huge page would
+  // otherwise be paid for at every step that follows.
+  { type: "web_fetch_20260318", name: "web_fetch", max_uses: 15, max_content_tokens: 10000 },
+  TOOL(experienceIds),
+];
+
+// The first message: photos (the small copy made for Claude when there is one),
+// the site map and the post; for a rewrite, the draft and what to change.
+async function firstMessage(env, origin, post, instruction) {
   const { results: images } = await env.CRM_DB.prepare("SELECT * FROM blog_images WHERE post_id = ? ORDER BY position").bind(post.id).all();
   if (!images.length) throw new Invalid("Carica almeno una foto (la prima è la copertina).");
   const site = await siteMap(origin);
@@ -185,10 +208,11 @@ async function write(env, origin, post, instruction) {
       content.push({ type: "text", text: `${label}: ${image.alt}` });
       continue;
     }
-    const buffer = await env.CRM_FILES.get(image.file_key, "arrayBuffer");
+    const small = await env.CRM_FILES.get(`${image.file_key}.small`, "arrayBuffer");
+    const buffer = small ?? await env.CRM_FILES.get(image.file_key, "arrayBuffer");
     if (!buffer) continue;
     content.push({ type: "text", text: `${label}:` });
-    content.push({ type: "image", source: { type: "base64", media_type: image.mime, data: base64(buffer) } });
+    content.push({ type: "image", source: { type: "base64", media_type: small ? "image/jpeg" : image.mime, data: base64(buffer) } });
   }
   const brief = [
     `Today is ${todayLong()}.`,
@@ -211,51 +235,137 @@ async function write(env, origin, post, instruction) {
       "", "Keep what is right, change what is asked, check any new fact the same way.");
   }
   content.push({ type: "text", text: brief.filter((l) => l !== null).join("\n") });
+  return { messages: [{ role: "user", content }], experienceIds: site.experienceIds, journalSlugs: site.journalSlugs };
+}
 
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
-  const tools = [
-    { type: "web_search_20260318", name: "web_search", max_uses: 15 },
-    // An official page's hours and address fit in far less; a huge page would
-    // otherwise be paid for at every step that follows.
-    { type: "web_fetch_20260318", name: "web_fetch", max_uses: 15, max_content_tokens: 10000 },
-    TOOL(site.experienceIds),
-  ];
-  const messages = [{ role: "user", content }];
-  const spent = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, searches: 0 };
-  let container;
-  for (let round = 0; round < 6; round++) {
-    const response = await client.beta.messages.stream({
-      model: MODEL,
-      max_tokens: 64000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "high" },
-      // Every search step re-reads the photos, the site map and what was found
-      // so far: cached, those cost a twentieth of the input price.
-      cache_control: { type: "ephemeral" },
-      ...(container ? { container } : {}),
-      system: SYSTEM,
-      tools,
-      messages,
-    }).finalMessage();
+// One step of the writing goes to the Message Batches API (half price, done in
+// minutes, at worst hours). The cron (workers/report-reminder) and the open
+// post page call advance(), which takes the result and sends the next step.
+async function submit(env, id, run) {
+  await env.CRM_FILES.put(runKey(id), JSON.stringify(run), { expirationTtl: 3 * 86400 });
+  const batch = await anthropic(env).messages.batches.create({
+    requests: [{
+      custom_id: `blog-${id}-${run.round}`,
+      params: {
+        model: MODEL,
+        max_tokens: 64000,
+        output_config: { effort: "high" },
+        // Every search step re-reads the photos, the site map and what was found
+        // so far: cached, those cost a twentieth of the input price.
+        cache_control: { type: "ephemeral" },
+        ...(run.container ? { container: run.container } : {}),
+        system: SYSTEM,
+        tools: tools(run.experienceIds),
+        messages: run.messages,
+      },
+    }],
+  });
+  await env.CRM_DB.prepare("UPDATE blog_posts SET batch_id = ?, error = NULL WHERE id = ?").bind(batch.id, id).run();
+}
+
+async function generate(env, origin, id, instruction) {
+  const post = await load(env, id);
+  if (!post) throw new Invalid("Articolo non trovato.");
+  if (!editable(post)) throw new Invalid("L'articolo è già stato mandato al sito.");
+  if (post.batch_id) throw new Invalid("Claude sta già scrivendo questo articolo.");
+  try {
+    const first = await firstMessage(env, origin, post, instruction);
+    await submit(env, id, {
+      ...first, origin, round: 0, container: null,
+      keepAlts: Boolean(instruction || post.review_note),
+      spent: { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, searches: 0 },
+    });
+  } catch (error) {
+    await env.CRM_DB.prepare("UPDATE blog_posts SET error = ? WHERE id = ?").bind(String(error?.message ?? error).slice(0, 500), id).run();
+    throw error;
+  }
+  return load(env, id);
+}
+
+// Takes a finished batch: saves the article, or sends the next step. Returns
+// true when the post changed.
+export async function advance(env, post) {
+  if (!post.batch_id) return false;
+  const client = anthropic(env);
+  const batch = await client.messages.batches.retrieve(post.batch_id);
+  if (batch.processing_status !== "ended") return false;
+  const db = env.CRM_DB;
+  // Claim it: the cron and an open page may both get here.
+  const claimed = await db.prepare("UPDATE blog_posts SET batch_id = NULL WHERE id = ? AND batch_id = ?").bind(post.id, post.batch_id).run();
+  if (!claimed.meta.changes) return false;
+  let run = null;
+  try {
+    run = await env.CRM_FILES.get(runKey(post.id), "json");
+    if (!run) throw new Error("Il lavoro di Claude è scaduto: premi di nuovo Genera.");
+    let result;
+    for await (const item of await client.messages.batches.results(post.batch_id)) result = item.result;
+    if (result?.type === "errored") throw new Error(`Claude: ${result.error?.error?.message ?? "errore"}`);
+    if (result?.type === "expired") throw new Error("Claude non ha finito entro 24 ore: premi di nuovo Genera.");
+    if (result?.type !== "succeeded") throw new Error("Generazione annullata: premi di nuovo Genera.");
+    const response = result.message;
     const u = response.usage ?? {};
-    spent.input += u.input_tokens ?? 0;
-    spent.cacheWrite += u.cache_creation_input_tokens ?? 0;
-    spent.cacheRead += u.cache_read_input_tokens ?? 0;
-    spent.output += u.output_tokens ?? 0;
-    spent.searches += u.server_tool_use?.web_search_requests ?? 0;
-    container = response.container?.id ?? container;
-    if (response.stop_reason === "refusal") throw new Invalid("Claude non ha voluto scrivere questo articolo. Cambia la descrizione e riprova.");
-    if (response.stop_reason === "max_tokens") throw new Invalid("Articolo troppo lungo: riprova con meno posti.");
+    run.spent.input += u.input_tokens ?? 0;
+    run.spent.cacheWrite += u.cache_creation_input_tokens ?? 0;
+    run.spent.cacheRead += u.cache_read_input_tokens ?? 0;
+    run.spent.output += u.output_tokens ?? 0;
+    run.spent.searches += u.server_tool_use?.web_search_requests ?? 0;
+    run.container = response.container?.id ?? run.container;
+    if (response.stop_reason === "refusal") throw new Error("Claude non ha voluto scrivere questo articolo. Cambia la descrizione e riprova.");
+    if (response.stop_reason === "max_tokens") throw new Error("Articolo troppo lungo: riprova con meno posti.");
     const save = response.content.find((b) => b.type === "tool_use" && b.name === "save_article");
-    if (save) return { article: save.input, site, cost: cost(spent) };
-    messages.push({ role: "assistant", content: response.content });
+    if (save) {
+      await saveArticle(env, post, run, save.input);
+      await env.CRM_FILES.delete(runKey(post.id));
+      return true;
+    }
+    if (++run.round >= MAX_ROUNDS) throw new Error("Claude non ha salvato l'articolo: premi di nuovo Genera.");
+    run.messages.push({ role: "assistant", content: response.content });
     // pause_turn: the server's search loop stopped; sending it back resumes it.
     if (response.stop_reason !== "pause_turn") {
-      messages.push({ role: "user", content: "Now call save_article with the finished article." });
+      run.messages.push({ role: "user", content: "Now call save_article with the finished article." });
     }
+    await submit(env, post.id, run);
+  } catch (error) {
+    console.log("blog batch error", error?.stack ?? error);
+    // What was spent before the failure still counts.
+    await db.prepare("UPDATE blog_posts SET error = ?, cost_total_usd = coalesce(cost_total_usd, 0) + ? WHERE id = ?")
+      .bind(String(error?.message ?? error).slice(0, 500), run ? cost(run.spent) : 0, post.id).run();
+    await env.CRM_FILES.delete(runKey(post.id));
   }
-  throw new Error("Claude did not save the article");
+  return true;
+}
+
+// The cron's call: every article Claude is writing.
+export async function advanceAll(env) {
+  const { results } = await env.CRM_DB.prepare("SELECT id FROM blog_posts WHERE batch_id IS NOT NULL").all();
+  let changed = 0;
+  for (const row of results) {
+    const post = await load(env, row.id);
+    if (post && await advance(env, post).catch((e) => console.log("blog advance failed", e))) changed++;
+  }
+  return { open: results.length, changed };
+}
+
+async function saveArticle(env, post, run, article) {
+  const db = env.CRM_DB;
+  const a = checked(article, post.images.length);
+  // A new slug must not take an existing article's address.
+  let slug = post.slug ?? a.slug;
+  if (!post.slug) for (let i = 2; run.journalSlugs.includes(slug); i++) slug = `${a.slug}-${i}`;
+  const spent = cost(run.spent);
+  await db.batch([
+    db.prepare(`UPDATE blog_posts SET slug = ?, title = ?, seo_title = ?, seo_description = ?, excerpt = ?, body = ?, experiences = ?,
+      sources = ?, cost_usd = ?, cost_total_usd = coalesce(cost_total_usd, 0) + ?, error = NULL,
+      generated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`)
+      .bind(slug, a.title, a.seo_title, a.seo_description, a.excerpt, a.body, a.experiences, a.sources, spent, spent, post.id),
+    ...post.images.map((img, i) => db.prepare("UPDATE blog_images SET alt = ? WHERE id = ? AND (alt IS NULL OR ?)")
+      .bind(a.alts[i] ?? img.alt, img.id, run.keepAlts ? 0 : 1)),
+  ]);
+  await mail(env, {
+    to: notifyTo(env),
+    subject: `Articolo pronto: ${a.title}`,
+    text: `Claude ha scritto l'articolo «${a.title}». Rileggilo nel CRM: ${run.origin}/crm/b2b/#/blog/${post.id}\n`,
+  }).catch((e) => console.log("blog ready mail failed", e));
 }
 
 function checked(article, imageCount) {
@@ -277,55 +387,6 @@ function checked(article, imageCount) {
     sources: String(article.sources ?? "").trim() || null,
     alts: article.image_alts.map((a) => String(a).trim().slice(0, 300)),
   };
-}
-
-// The Messages call can take a few minutes. The response starts at once and
-// carries a space every few seconds, so no proxy closes the connection; the
-// JSON comes at the end (leading spaces are valid JSON).
-function slowJson(work) {
-  const { readable, writable } = new TransformStream();
-  const writer = writable.getWriter();
-  const encoder = new TextEncoder();
-  const beat = setInterval(() => writer.write(encoder.encode(" ")).catch(() => {}), 5000);
-  (async () => {
-    let out;
-    try {
-      out = await work();
-    } catch (error) {
-      if (!(error instanceof Invalid)) console.log("blog error", error?.stack ?? error);
-      out = { error: error instanceof Invalid ? error.message : `Errore: ${String(error?.message ?? error).slice(0, 300)}` };
-    }
-    clearInterval(beat);
-    await writer.write(encoder.encode(JSON.stringify(out)));
-    await writer.close();
-  })();
-  return new Response(readable, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-}
-
-async function generate(env, origin, id, instruction) {
-  const post = await load(env, id);
-  if (!post) throw new Invalid("Articolo non trovato.");
-  if (!editable(post)) throw new Invalid("L'articolo è già stato mandato al sito.");
-  const db = env.CRM_DB;
-  try {
-    const { article, site, cost: spent } = await write(env, origin, post, instruction);
-    const a = checked(article, post.images.length);
-    // A new slug must not take an existing article's address.
-    let slug = post.slug ?? a.slug;
-    if (!post.slug) for (let i = 2; site.journalSlugs.includes(slug); i++) slug = `${a.slug}-${i}`;
-    await db.batch([
-      db.prepare(`UPDATE blog_posts SET slug = ?, title = ?, seo_title = ?, seo_description = ?, excerpt = ?, body = ?, experiences = ?,
-        sources = ?, cost_usd = ?, cost_total_usd = coalesce(cost_total_usd, 0) + ?, error = NULL,
-        generated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`)
-        .bind(slug, a.title, a.seo_title, a.seo_description, a.excerpt, a.body, a.experiences, a.sources, spent, spent, id),
-      ...post.images.map((img, i) => db.prepare("UPDATE blog_images SET alt = ? WHERE id = ? AND (alt IS NULL OR ?)")
-        .bind(a.alts[i] ?? img.alt, img.id, instruction || post.review_note ? 0 : 1)),
-    ]);
-  } catch (error) {
-    await db.prepare("UPDATE blog_posts SET error = ? WHERE id = ?").bind(String(error?.message ?? error).slice(0, 500), id).run();
-    throw error;
-  }
-  return load(env, id);
 }
 
 // ---- publishing ----------------------------------------------------------------------
@@ -480,13 +541,17 @@ export async function blogApi(request, env, path, session) {
   }
   if (action === "images" && path[3] && method === "GET") return imageFile(env, Number(path[3]));
 
-  const post = await load(env, id);
+  let post = await load(env, id);
   if (!post) return json({ error: "Non trovato." }, 404);
 
-  if (!action && method === "GET") return json(await followPr(env, post));
+  if (!action && method === "GET") {
+    // The open page asks every half minute while Claude writes.
+    if (post.batch_id && await advance(env, post).catch((e) => console.log("blog advance failed", e))) post = await load(env, id);
+    return json(await followPr(env, post));
+  }
   if (action === "generate" && method === "POST") {
     const { instruction } = await request.json().catch(() => ({}));
-    return slowJson(() => generate(env, origin, id, String(instruction ?? "").trim().slice(0, 2000)));
+    return json(await generate(env, origin, id, String(instruction ?? "").trim().slice(0, 2000)));
   }
   if (!editable(post) && method !== "GET") throw new Invalid("L'articolo è già stato mandato al sito: non si modifica più da qui.");
 
@@ -500,7 +565,7 @@ export async function blogApi(request, env, path, session) {
   }
   if (!action && method === "DELETE") {
     const { results } = await db.prepare("SELECT file_key FROM blog_images WHERE post_id = ?").bind(id).all();
-    await Promise.all(results.map((r) => env.CRM_FILES.delete(r.file_key)));
+    await Promise.all(results.flatMap((r) => [env.CRM_FILES.delete(r.file_key), env.CRM_FILES.delete(`${r.file_key}.small`)]));
     await db.batch([db.prepare("DELETE FROM blog_images WHERE post_id = ?").bind(id), db.prepare("DELETE FROM blog_posts WHERE id = ?").bind(id)]);
     return json({ ok: true });
   }
@@ -527,7 +592,7 @@ export async function blogApi(request, env, path, session) {
   if (action === "images" && path[3] && method === "DELETE") {
     const image = await db.prepare("SELECT * FROM blog_images WHERE id = ? AND post_id = ?").bind(Number(path[3]), id).first();
     if (!image) return json({ error: "Non trovato." }, 404);
-    await env.CRM_FILES.delete(image.file_key);
+    await Promise.all([env.CRM_FILES.delete(image.file_key), env.CRM_FILES.delete(`${image.file_key}.small`)]);
     await db.prepare("DELETE FROM blog_images WHERE id = ?").bind(image.id).run();
     await renumber(env, id);
     return json(await load(env, id));
