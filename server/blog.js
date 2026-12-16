@@ -290,15 +290,23 @@ export async function advance(env, post) {
   const batch = await client.messages.batches.retrieve(post.batch_id);
   if (batch.processing_status !== "ended") return false;
   const db = env.CRM_DB;
-  // Claim it: the cron and an open page may both get here.
-  const claimed = await db.prepare("UPDATE blog_posts SET batch_id = NULL WHERE id = ? AND batch_id = ?").bind(post.id, post.batch_id).run();
+  // Claim it: the cron and an open page may both get here. The error set now
+  // stays only if this run is cut off before it ends (Pages stops a function
+  // past its CPU limit, with no catch), so the page never just goes quiet.
+  const claimed = await db.prepare("UPDATE blog_posts SET batch_id = NULL, error = ? WHERE id = ? AND batch_id = ?")
+    .bind(`Il CRM si è interrotto mentre ritirava l'articolo da Claude (${post.batch_id}). Premi di nuovo Genera.`, post.id, post.batch_id).run();
   if (!claimed.meta.changes) return false;
   let run = null;
   try {
     run = await env.CRM_FILES.get(runKey(post.id), "json");
     if (!run) throw new Error("Il lavoro di Claude è scaduto: premi di nuovo Genera.");
-    let result;
-    for await (const item of await client.messages.batches.results(post.batch_id)) result = item.result;
+    // One request per batch: the results file is one JSON line, often several
+    // megabytes (search results). The SDK's streaming line decoder spends seconds
+    // of CPU on a line that long and Pages kills the function, so read it whole.
+    const file = await fetch(batch.results_url, { headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" } });
+    if (!file.ok) throw new Error(`Claude: risultati non disponibili (${file.status}).`);
+    const line = (await file.text()).split("\n").find((l) => l.trim());
+    const result = line ? JSON.parse(line).result : null;
     if (result?.type === "errored") throw new Error(`Claude: ${result.error?.error?.message ?? "errore"}`);
     if (result?.type === "expired") throw new Error("Claude non ha finito entro 24 ore: premi di nuovo Genera.");
     if (result?.type !== "succeeded") throw new Error("Generazione annullata: premi di nuovo Genera.");
