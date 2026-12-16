@@ -164,17 +164,30 @@ async function siteMap(origin) {
   return { text, experienceIds: [...new Set(experienceIds)], journalSlugs };
 }
 
+// US dollars at Claude Opus 5.5 list prices: $4 / $20 per million tokens in / out,
+// cache writes 1.25x, cache reads $0.20; web searches $10 per 1,000 (fetches are free).
+const cost = (s) => Math.round((s.input * 4 + s.cacheWrite * 5 + s.cacheRead * 0.2 + s.output * 20) / 1e4 + s.searches) / 100;
+
 async function write(env, origin, post, instruction) {
   if (!env.ANTHROPIC_API_KEY) throw new Invalid("Manca la chiave ANTHROPIC_API_KEY sul server.");
   const { results: images } = await env.CRM_DB.prepare("SELECT * FROM blog_images WHERE post_id = ? ORDER BY position").bind(post.id).all();
   if (!images.length) throw new Invalid("Carica almeno una foto (la prima è la copertina).");
   const site = await siteMap(origin);
 
+  // A rewrite whose photos already have alt texts sends those texts instead of
+  // the photos: the draft already places them, and photos are the heaviest input.
+  const rewrite = Boolean(post.body && (instruction || post.review_note));
+  const described = rewrite && images.every((image) => image.alt);
   const content = [];
   for (const image of images) {
+    const label = image.position === 1 ? "Photo 1 (cover)" : `Photo ${image.position}`;
+    if (described) {
+      content.push({ type: "text", text: `${label}: ${image.alt}` });
+      continue;
+    }
     const buffer = await env.CRM_FILES.get(image.file_key, "arrayBuffer");
     if (!buffer) continue;
-    content.push({ type: "text", text: image.position === 1 ? "Photo 1 (cover):" : `Photo ${image.position}:` });
+    content.push({ type: "text", text: `${label}:` });
     content.push({ type: "image", source: { type: "base64", media_type: image.mime, data: base64(buffer) } });
   }
   const brief = [
@@ -192,7 +205,7 @@ async function write(env, origin, post, instruction) {
   ];
   // A rewrite: the current draft and what to change. The review note from the
   // owner, if any, comes along.
-  if (post.body && (instruction || post.review_note)) {
+  if (rewrite) {
     brief.push("", "# The current draft", `Title: ${post.title ?? ""}`, "", post.body, "",
       "# What to change", [post.review_note, instruction].filter(Boolean).join("\n"),
       "", "Keep what is right, change what is asked, check any new fact the same way.");
@@ -202,10 +215,14 @@ async function write(env, origin, post, instruction) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1 });
   const tools = [
     { type: "web_search_20260318", name: "web_search", max_uses: 15 },
-    { type: "web_fetch_20260318", name: "web_fetch", max_uses: 15 },
+    // An official page's hours and address fit in far less; a huge page would
+    // otherwise be paid for at every step that follows.
+    { type: "web_fetch_20260318", name: "web_fetch", max_uses: 15, max_content_tokens: 10000 },
     TOOL(site.experienceIds),
   ];
   const messages = [{ role: "user", content }];
+  const spent = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, searches: 0 };
+  let container;
   for (let round = 0; round < 6; round++) {
     const response = await client.beta.messages.stream({
       model: MODEL,
@@ -213,14 +230,25 @@ async function write(env, origin, post, instruction) {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "high" },
+      // Every search step re-reads the photos, the site map and what was found
+      // so far: cached, those cost a twentieth of the input price.
+      cache_control: { type: "ephemeral" },
+      ...(container ? { container } : {}),
       system: SYSTEM,
       tools,
       messages,
     }).finalMessage();
+    const u = response.usage ?? {};
+    spent.input += u.input_tokens ?? 0;
+    spent.cacheWrite += u.cache_creation_input_tokens ?? 0;
+    spent.cacheRead += u.cache_read_input_tokens ?? 0;
+    spent.output += u.output_tokens ?? 0;
+    spent.searches += u.server_tool_use?.web_search_requests ?? 0;
+    container = response.container?.id ?? container;
     if (response.stop_reason === "refusal") throw new Invalid("Claude non ha voluto scrivere questo articolo. Cambia la descrizione e riprova.");
     if (response.stop_reason === "max_tokens") throw new Invalid("Articolo troppo lungo: riprova con meno posti.");
     const save = response.content.find((b) => b.type === "tool_use" && b.name === "save_article");
-    if (save) return { article: save.input, site };
+    if (save) return { article: save.input, site, cost: cost(spent) };
     messages.push({ role: "assistant", content: response.content });
     // pause_turn: the server's search loop stopped; sending it back resumes it.
     if (response.stop_reason !== "pause_turn") {
@@ -280,15 +308,16 @@ async function generate(env, origin, id, instruction) {
   if (!editable(post)) throw new Invalid("L'articolo è già stato mandato al sito.");
   const db = env.CRM_DB;
   try {
-    const { article, site } = await write(env, origin, post, instruction);
+    const { article, site, cost: spent } = await write(env, origin, post, instruction);
     const a = checked(article, post.images.length);
     // A new slug must not take an existing article's address.
     let slug = post.slug ?? a.slug;
     if (!post.slug) for (let i = 2; site.journalSlugs.includes(slug); i++) slug = `${a.slug}-${i}`;
     await db.batch([
       db.prepare(`UPDATE blog_posts SET slug = ?, title = ?, seo_title = ?, seo_description = ?, excerpt = ?, body = ?, experiences = ?,
-        sources = ?, error = NULL, generated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`)
-        .bind(slug, a.title, a.seo_title, a.seo_description, a.excerpt, a.body, a.experiences, a.sources, id),
+        sources = ?, cost_usd = ?, cost_total_usd = coalesce(cost_total_usd, 0) + ?, error = NULL,
+        generated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?`)
+        .bind(slug, a.title, a.seo_title, a.seo_description, a.excerpt, a.body, a.experiences, a.sources, spent, spent, id),
       ...post.images.map((img, i) => db.prepare("UPDATE blog_images SET alt = ? WHERE id = ? AND (alt IS NULL OR ?)")
         .bind(a.alts[i] ?? img.alt, img.id, instruction || post.review_note ? 0 : 1)),
     ]);

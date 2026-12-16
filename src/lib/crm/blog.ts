@@ -220,6 +220,7 @@ export function blogPost(post: Row, owner: boolean, writing: boolean) {
       </details>
       <details class="panel"><summary><strong>Cosa hai scritto</strong></summary>
         ${post.topic ? `<p><strong>${esc(post.topic)}</strong></p>` : ""}<p class="notes">${esc(post.caption)}</p></details>
+      ${owner && post.cost_usd != null ? `<p class="mute"><small>Costo Claude: ultima generazione $${Number(post.cost_usd).toFixed(2)} · totale articolo $${Number(post.cost_total_usd ?? post.cost_usd).toFixed(2)}</small></p>` : ""}
       ${post.sources ? `<details class="panel"><summary><strong>Fonti controllate da Claude</strong></summary><p class="notes">${esc(post.sources)}</p></details>` : ""}
       ${can ? '<p><button type="button" class="link neg" data-blog-delete>Elimina articolo</button></p>' : ""}
     </form>`;
