@@ -13,8 +13,8 @@ meetingCoords: "41.8971390,12.4726873"
 isNew: true
 images:
   - type: video
-    video: /media/fiat-500-cabrio-tour.mp4
-    videoPoster: /media/fiat-500-cabrio-tour-poster.jpg
+    video: /media/fiat-500-cabrio-tour-2.mp4
+    videoPoster: /media/fiat-500-cabrio-tour-2-poster.jpg
   - type: photo
     photo: fiat500-classic
   - type: photo
