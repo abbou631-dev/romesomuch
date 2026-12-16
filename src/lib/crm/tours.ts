@@ -30,6 +30,7 @@ let editNext = "";
 // One line icon per experience (24px grid, drawn with currentColor).
 const ICONS: Record<string, string> = {
   "vespa-tour": '<circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h8l2-6h-3.5l-1.5 6"/><path d="M18 11 16.5 5H19"/><path d="M3 14.5h6.5l1-3.5H4"/>',
+  "fiat-500-cabrio-tour": '<path d="M3 16v-3l2-4h9l3 4h3a1 1 0 0 1 1 1v2h-2"/><circle cx="7" cy="16.5" r="1.8"/><circle cx="17" cy="16.5" r="1.8"/><path d="M9 16.5h6"/><path d="M10 9 9 6h3"/>',
   "vespa-sidecar-tour": '<circle cx="5" cy="18" r="2"/><circle cx="14" cy="18" r="2"/><path d="M7 18h5l1.5-5H11"/><path d="M13.5 13 12.5 8h2"/><path d="M16 14h5a1 1 0 0 1 1 1v.5A3.5 3.5 0 0 1 18.5 19H16"/><path d="M2 15h5"/>',
   "tiber-cruise": '<path d="M3 14h18l-2.5 4h-13z"/><path d="M6 14v-4h8.5l3 4"/><path d="M9 10V7h4v3"/><path d="M2 21c1.7 0 2.5-1 4-1s2.3 1 4 1 2.5-1 4-1 2.3 1 4 1 2.3-1 4-1"/>',
   "pasta-cooking-class": '<path d="M3 12h18a9 9 0 0 1-18 0z"/><path d="M7.5 12c0-3 2-3.5 2-6.5M12 12c0-3 2-3.5 2-6.5M16.5 12c0-2.5 1.5-3 1.5-5.5"/>',
