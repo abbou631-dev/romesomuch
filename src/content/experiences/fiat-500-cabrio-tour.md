@@ -16,11 +16,11 @@ images:
     video: /media/fiat-500-cabrio-tour.mp4
     videoPoster: /media/fiat-500-cabrio-tour-poster.jpg
   - type: photo
-    photo: fiat500-car
-  - type: photo
     photo: fiat500-guest
   - type: photo
     photo: fiat500-colosseum
+  - type: photo
+    photo: fiat500-car
   - type: photo
     photo: fiat500-wave
   - type: photo
