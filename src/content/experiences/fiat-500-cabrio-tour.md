@@ -16,15 +16,21 @@ images:
     video: /media/fiat-500-cabrio-tour.mp4
     videoPoster: /media/fiat-500-cabrio-tour-poster.jpg
   - type: photo
-    photo: fiat500-guest
+    photo: fiat500-classic
   - type: photo
     photo: fiat500-colosseum
   - type: photo
     photo: fiat500-car
   - type: photo
+    photo: fiat500-colosseum-road
+  - type: photo
     photo: fiat500-wave
   - type: photo
+    photo: fiat500-dashboard
+  - type: photo
     photo: fiat500-driver
+  - type: photo
+    photo: fiat500-pose
 included:
   - Classic open-top Fiat 500 ride
   - A local driver and guide in one
