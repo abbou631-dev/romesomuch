@@ -1,0 +1,44 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import TripPrompt from "../../../components/TripPrompt.astro";
+import Shot from "../../../components/Shot.astro";
+import EmptyCity from "../../../components/EmptyCity.astro";
+import { cityList, cityParam, inCity, newestFirst, paths } from "../../../lib/site";
+
+export const getStaticPaths = (() =>
+  cityList.map((city) => ({ params: { city: cityParam(city) }, props: { city } }))) satisfies GetStaticPaths;
+
+const { city } = Astro.props;
+const go = paths(city.id);
+const posts = newestFirst((await getCollection("journal")).filter(inCity(city.id)));
+// The prompt sends readers to the tours, so a city with none yet does not ask.
+const selling = (await getCollection("experiences")).some(inCity(city.id));
+const description = city.id === "rome"
+  ? "Practical guides to Rome: where to eat near the sights, whether the big museums are worth it and what to do when it rains, checked on official sources."
+  : `Practical guides to ${city.name}, checked on official sources.`;
+---
+<Base title={`Journal — ${city.brand}`} description={description} noindex={posts.length === 0}>
+  <section class="band">
+    <div class="wrap">
+      <p class="crumb">{city.id === "rome" ? "Home" : city.name} / Journal</p>
+      <h1>Journal</h1>
+      <p class="lede">What is open, what is on, and when to go.</p>
+    </div>
+  </section>
+  <div class="wrap" style="padding-bottom:16px">
+    {posts.map((post) => (
+      <a class="post" href={go.article(post.id)}>
+        <div class="shot"><Shot image={{ photo: post.data.cover }} alt={post.data.title} sizes="210px" /></div>
+        <div>
+          <p class="lbl">{post.data.date}</p>
+          <h3>{post.data.title}</h3>
+          <p class="ex">{post.data.excerpt}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+  {posts.length === 0 && <EmptyCity city={city} what="guides" />}
+  {selling && <TripPrompt city={city} />}
+</Base>

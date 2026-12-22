@@ -1,0 +1,45 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Card from "../../../components/Card.astro";
+import FilterBar from "../../../components/FilterBar.astro";
+import EmptyCity from "../../../components/EmptyCity.astro";
+import { cityList, cityParam, inCity, liveCategories } from "../../../lib/site";
+
+// A category with nothing in it gets no page; the header hides it too.
+// "All" always exists, so a city with no experiences yet still has its page.
+export const getStaticPaths = (async () => {
+  const experiences = await getCollection("experiences");
+  return cityList.flatMap((city) => {
+    const filled = experiences.filter(inCity(city.id)).map((e) => e.data.category);
+    return liveCategories(filled).map((c) => ({
+      params: { city: cityParam(city), category: c.slug },
+      props: { city, category: c },
+    }));
+  });
+}) satisfies GetStaticPaths;
+
+const { city, category } = Astro.props;
+const all = (await getCollection("experiences")).filter(inCity(city.id)).sort((a, b) => a.data.order - b.data.order);
+const items = category.slug === "all" ? all : all.filter((e) => e.data.category === category.slug);
+// Names the experiences, so the snippet says what is on the page; the blurb only if it fits.
+const list = `${category.slug === "all" ? "Things to do" : category.name} in ${city.name}: ${items.map((e) => e.data.title).slice(0, 4).join(", ")}.`;
+const description = `${list} ${category.blurb}`.length <= 160 ? `${list} ${category.blurb}` : list;
+// The blurbs in site.json are written for Rome; another city gets a neutral line.
+const lede = city.id === "rome" ? category.blurb : `${category.slug === "all" ? "Everything we run" : category.name} in ${city.name}.`;
+---
+<Base title={`${category.name} in ${city.name} — ${city.brand}`} description={description} active={category.slug} noindex={items.length === 0}>
+  <section class="band">
+    <div class="wrap">
+      <p class="crumb">{city.id === "rome" ? "Home" : city.name} / Experiences / {category.name}</p>
+      <h1>{category.name}</h1>
+      <p class="lede">{lede}</p>
+    </div>
+  </section>
+  {items.length === 0 ? <EmptyCity city={city} what="experiences" /> : <div class="wrap">
+    <FilterBar slug={category.slug} prices={items.map((e) => e.data.price)} durations={items.map((e) => e.data.duration)} />
+    <div class="grid" id="grid">{items.map((exp) => <Card exp={exp} />)}</div>
+    <p id="count" style="margin:24px 0 0;font-size:12.5px;color:var(--muted);font-weight:500"></p>
+  </div>}
+</Base>

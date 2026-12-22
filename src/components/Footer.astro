@@ -1,37 +1,46 @@
 ---
-import logo from "../assets/logo.svg";
-import { social } from "../lib/site";
+import { cityOfPath, inCity, liveCategories, paths, social } from "../lib/site";
+import { getCollection } from "astro:content";
+import { cityLogo } from "../lib/logos";
+
+const city = cityOfPath(Astro.url.pathname);
+const go = paths(city.id);
+const logo = cityLogo(city.id);
+const rome = city.id === "rome";
+// Only categories with something in them, as in the header.
+const categories = liveCategories((await getCollection("experiences")).filter(inCity(city.id)).map((e) => e.data.category))
+  .filter((c) => c.slug !== "all");
 ---
 <footer>
   <div class="fcta wrap">
-    <h2>So much Rome.<br />Start with one thing.</h2>
-    <p>Vespa rides, pasta and mosaic classes, private Vatican and Colosseum tours. Pick a date and book online in two minutes.</p>
-    <a class="btn" href="/experiences/all/">Browse everything</a>
+    <h2>So much {city.name}.<br />Start with one thing.</h2>
+    {rome
+      ? <p>Vespa rides, pasta and mosaic classes, private Vatican and Colosseum tours. Pick a date and book online in two minutes.</p>
+      : <p>Experiences and guides to {city.name}, from the team behind RomeSoMuch.</p>}
+    <a class="btn" href={go.category("all")}>Browse everything</a>
   </div>
   <div class="wrap">
     <div class="fgrid">
       <div class="fcol">
-        <img src={logo.src} alt="RomeSoMuch" width={200} height={Math.round(200 * logo.height / logo.width)} />
+        <img src={logo.src} alt={city.brand} width={200} height={Math.round(200 * logo.height / logo.width)} />
         <p style="font-size:13px;color:var(--muted);margin-top:12px;max-width:32ch;font-weight:500">
-          Experiences and tours in Rome, run by people who live here.
+          {rome ? "Experiences and tours in Rome, run by people who live here." : `Experiences and guides in ${city.name}.`}
         </p>
       </div>
       <div class="fcol">
         <h4>Experiences</h4>
-        <a href="/experiences/tours/">Tours</a>
-        <a href="/experiences/food/">Food &amp; Wine</a>
-        <a href="/experiences/activities/">Activities</a>
+        {categories.map((c) => <a href={go.category(c.slug)}>{c.name}</a>)}
+        <a href={go.category("all")}>All experiences</a>
       </div>
       <div class="fcol">
-        <h4>RomeSoMuch</h4>
+        <h4>{city.brand}</h4>
         <a href="/gift-cards/">Gift cards</a>
-        <a href="/journal/">Journal</a>
+        <a href={go.journal}>Journal</a>
         <a href="/guides/">Free food guides</a>
         <a href="/about/">About</a>
         <a href="/contact/">Contact</a>
         <a href="/work-with-us/">Work with us</a>
         <a href="/partners/">Become a partner</a>
-        <a href="/experiences/all/">All experiences</a>
       </div>
       <div class="fcol">
         <h4>Follow us</h4>
@@ -45,6 +54,6 @@ import { social } from "../lib/site";
         <a href="/legal/cookies/" data-consent-reopen>Cookie settings</a>
       </div>
     </div>
-    <div class="fbot"><span>© 2026 RomeSoMuch</span><span>Rome, Italy</span></div>
+    <div class="fbot"><span>© 2026 RomeSoMuch</span><span>{city.name}, Italy</span></div>
   </div>
 </footer>

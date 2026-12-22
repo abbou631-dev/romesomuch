@@ -12,6 +12,8 @@ const experiences = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/experiences" }),
   schema: z.object({
     order: z.number().int(),
+    // The city the experience happens in. Left out, it is Rome.
+    city: z.enum(["rome", "florence"]).default("rome"),
     title: z.string(),
     category: z.enum(["tours", "food", "activities", "day-trips"]),
     blurb: z.string(),
@@ -55,6 +57,8 @@ const day = z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|Apri
 const journal = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/journal" }),
   schema: z.object({
+    // The city the article is about: it is listed only in that city's Journal.
+    city: z.enum(["rome", "florence"]).default("rome"),
     title: z.string(),
     // The title in Google's results, which cuts at about 60 characters. The page
     // heading keeps the full title. Left empty, the full title is used.

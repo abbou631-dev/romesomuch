@@ -1,12 +1,16 @@
 ---
 // Journal readers who are planning a trip get one nudge towards the tours.
 // Asked once per browser: any answer, the close button or Esc stores it.
+import { paths, type City } from "../lib/site";
+
+interface Props { city: City }
+const { city } = Astro.props;
 ---
 <dialog class="trip" id="trip" aria-labelledby="trip-q1">
   <button class="trip-x" type="button" data-trip-close aria-label="Close">×</button>
   <div data-trip-step="1">
     <p class="lbl">Quick question</p>
-    <h2 id="trip-q1">Are you coming to <span class="hl">Rome?</span></h2>
+    <h2 id="trip-q1">Are you coming to <span class="hl">{city.name}?</span></h2>
     <div class="trip-act">
       <button class="btn" type="button" data-trip-yes autofocus>Yes, I am</button>
       <button class="btn ghost" type="button" data-trip-close>Not this time</button>
@@ -15,9 +19,9 @@
   <div data-trip-step="2" hidden>
     <p class="lbl">Great</p>
     <h2 id="trip-q2">Want to see our <span class="hl">tours?</span></h2>
-    <p class="trip-txt">Vespa rides, cooking classes, Vatican and Colosseum visits, booked in a minute.</p>
+    {city.id === "rome" && <p class="trip-txt">Vespa rides, cooking classes, Vatican and Colosseum visits, booked in a minute.</p>}
     <div class="trip-act">
-      <a class="btn" href="/experiences/all/" data-trip-go>See our tours</a>
+      <a class="btn" href={paths(city.id).category("all")} data-trip-go>See our tours</a>
       <button class="btn ghost" type="button" data-trip-close>Maybe later</button>
     </div>
   </div>

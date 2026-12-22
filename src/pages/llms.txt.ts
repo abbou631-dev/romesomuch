@@ -1,7 +1,7 @@
 // /llms.txt: a plain-text map of the site for AI assistants (llmstxt.org).
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
-import { newestFirst, money } from "../lib/site";
+import { newestFirst, money, paths } from "../lib/site";
 
 const SITE = "https://romesomuch.com";
 
@@ -17,12 +17,12 @@ export const GET: APIRoute = async () => {
     "",
     "## Journal",
     "",
-    ...posts.map((p) => `- [${p.data.title}](${SITE}/journal/${p.id}/): ${p.data.excerpt}`),
+    ...posts.map((p) => `- [${p.data.title}](${SITE}${paths(p.data.city).article(p.id)}): ${p.data.excerpt}`),
     "",
     "## Experiences",
     "",
     ...experiences.map(
-      (e) => `- [${e.data.title}](${SITE}/experience/${e.id}/): ${e.data.blurb.replace(/[.!?]?$/, ".")}${e.data.price === null ? "" : ` From ${money(e.data.price)} per ${e.data.unit},`} ${e.data.durationLabel}.`,
+      (e) => `- [${e.data.title}](${SITE}${paths(e.data.city).experience(e.id)}): ${e.data.blurb.replace(/[.!?]?$/, ".")}${e.data.price === null ? "" : ` From ${money(e.data.price)} per ${e.data.unit},`} ${e.data.durationLabel}.`,
     ),
     "",
     "## About",

@@ -1,9 +1,9 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { categoryName, money } from "../lib/site";
+import { categoryName, money, paths, type CityId } from "../lib/site";
 
-interface Props { items: CollectionEntry<"experiences">[]; id?: string }
-const { items, id = "q" } = Astro.props;
+interface Props { items: CollectionEntry<"experiences">[]; city: CityId; id?: string }
+const { items, city, id = "q" } = Astro.props;
 
 // The catalogue is small enough to travel with the page, so the search runs in the
 // browser with no request and no index to keep in sync.
@@ -14,6 +14,7 @@ const body = (raw: string) =>
 
 const index = items.map((e) => ({
   id: e.id,
+  href: paths(e.data.city).experience(e.id),
   title: e.data.title,
   category: categoryName(e.data.category),
   blurb: e.data.blurb,
@@ -25,7 +26,7 @@ const index = items.map((e) => ({
   live: e.data.liveBooking ? e.data.durationLabel : null,
 }));
 ---
-<form class="hsearch" role="search" action="/experiences/all/" method="get" autocomplete="off">
+<form class="hsearch" role="search" action={paths(city).category("all")} method="get" autocomplete="off">
   <div class="hsearch-in">
     <span class="hsearch-ico" aria-hidden="true">⌕</span>
     <input
@@ -46,7 +47,7 @@ const index = items.map((e) => ({
 </form>
 
 <script>
-  type Item = { id: string; title: string; category: string; blurb: string; text: string; meta: string; live: string | null };
+  type Item = { id: string; href: string; title: string; category: string; blurb: string; text: string; meta: string; live: string | null };
 
   // The same field can appear twice on a page - in the hero and in the header panel
   // on a phone - so each form is wired up on its own, from the data it carries.
@@ -193,7 +194,7 @@ const index = items.map((e) => ({
           li.setAttribute("role", "option");
           li.setAttribute("aria-selected", "false");
           const a = document.createElement("a");
-          a.href = `/experience/${item.id}/`;
+          a.href = item.href;
           a.innerHTML = `<span class="t"></span><span class="m"></span>`;
           a.querySelector(".t")!.textContent = item.title;
           a.querySelector(".m")!.textContent = `${item.category} · ${item.meta}`;
@@ -209,7 +210,7 @@ const index = items.map((e) => ({
 
     const go = () => {
       const item = shown[active >= 0 ? active : 0];
-      if (item) location.href = `/experience/${item.id}/`;
+      if (item) location.href = item.href;
     };
 
     // A search is worth reporting once the typing stops, and once per query:

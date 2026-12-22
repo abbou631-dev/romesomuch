@@ -3,6 +3,7 @@
 // the bot never drifts from it. Prices, times and seats come live from the CRM.
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { paths } from "../lib/site";
 
 const SITE = "https://romesomuch.com";
 
@@ -20,7 +21,7 @@ export const GET: APIRoute = async () => {
       meetingPoint: e.data.meetingPoint,
       included: e.data.included,
       description: (e.body ?? "").trim(),
-      url: `${SITE}/experience/${e.id}/`,
+      url: `${SITE}${paths(e.data.city).experience(e.id)}`,
     }));
   return Response.json(experiences);
 };

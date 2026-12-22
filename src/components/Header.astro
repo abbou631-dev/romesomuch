@@ -1,29 +1,33 @@
 ---
 import { getCollection } from "astro:content";
-import logo from "../assets/logo.svg";
 import Search from "./Search.astro";
-import { liveCategories } from "../lib/site";
+import { cityList, cityOfPath, inCity, liveCategories, paths } from "../lib/site";
+import { cityLogo } from "../lib/logos";
 
 interface Props { active?: string }
 const { active = "" } = Astro.props;
-const all = (await getCollection("experiences")).sort((a, b) => a.data.order - b.data.order);
+// Shared pages (About, Contact…) carry Rome's header.
+const city = cityOfPath(Astro.url.pathname);
+const go = paths(city.id);
+const logo = cityLogo(city.id);
+const all = (await getCollection("experiences")).filter(inCity(city.id)).sort((a, b) => a.data.order - b.data.order);
 const categories = liveCategories(all.map((e) => e.data.category));
 ---
 <header class="site">
   <div class="bar">
-    <a class="logo" href="/"><img src={logo.src} alt="RomeSoMuch" width={220} height={Math.round(220 * logo.height / logo.width)} loading="eager" /></a>
+    <a class:list={["logo", city.id !== "rome" && "wide"]} href={go.home}><img src={logo.src} alt={city.brand} width={220} height={Math.round(220 * logo.height / logo.width)} loading="eager" /></a>
     <div class="navstrip">
       <div class="catwrap" id="cat-wrap">
         <!-- Phone/tablet only (the desktop shows the category pills): a link
              to every experience, not a menu. -->
-        <a class="catbtn" href="/experiences/all/" aria-current={active === "all" ? "page" : undefined}>
+        <a class="catbtn" href={go.category("all")} aria-current={active === "all" ? "page" : undefined}>
           <span class="grid4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>Experiences</span>
         </a>
         <nav class="cats" id="cat-list" aria-label="Categories">
           {categories.map((c) => (
             <a
-              href={`/experiences/${c.slug}/`}
+              href={go.category(c.slug)}
               class={active === c.slug ? "on" : ""}
               aria-current={active === c.slug ? "page" : undefined}
             >{c.name}</a>
@@ -31,7 +35,13 @@ const categories = liveCategories(all.map((e) => e.data.category));
         </nav>
       </div>
       <!-- Phone/tablet only: the Journal page with every article. -->
-      <div class="catwrap jwrap"><a class="catbtn" href="/journal/">Journal</a></div>
+      <div class="catwrap jwrap"><a class="catbtn" href={go.journal}>Journal</a></div>
+      <!-- The two cities. On phones they move into the menu. -->
+      <nav class="cityswitch" aria-label="City">
+        {cityList.map((c) => (
+          <a href={paths(c.id).home} class={c.id === city.id ? "on" : ""} aria-current={c.id === city.id ? "true" : undefined}>{c.name}</a>
+        ))}
+      </nav>
       <button class="searchbtn" type="button" id="search-toggle" aria-expanded="false" aria-controls="search-panel" aria-label="Search experiences">
         <span aria-hidden="true">🔍</span>
       </button>
@@ -40,18 +50,21 @@ const categories = liveCategories(all.map((e) => e.data.category));
         <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
       <nav class="sec" id="menu-list" aria-label="Menu">
+        {cityList.filter((c) => c.id !== city.id).map((c) => (
+          <a class="cl" href={paths(c.id).home}>{c.brand} <span aria-hidden="true">→</span></a>
+        ))}
         <a href="/gift-cards/">Gift cards</a>
-        <a class="jl" href="/journal/">Journal</a>
+        <a class="jl" href={go.journal}>Journal</a>
         <a href="/about/">About</a>
         <a href="/contact/">Contact</a>
-        <a class="cta" href="/experiences/all/">All experiences</a>
+        <a class="cta" href={go.category("all")}>All experiences</a>
       </nav>
       </div>
     </div>
   </div>
   <!-- Phone only: the hero is hidden there, so this is where the search lives. -->
   <div class="search-panel" id="search-panel" hidden>
-    <div class="wrap"><Search items={all} id="qm" /></div>
+    <div class="wrap"><Search items={all} city={city.id} id="qm" /></div>
   </div>
 </header>
 

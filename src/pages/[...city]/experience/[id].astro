@@ -1,33 +1,35 @@
 ---
 import type { GetStaticPaths } from "astro";
 import { getCollection, render } from "astro:content";
-import Base from "../../layouts/Base.astro";
-import Gallery from "../../components/Gallery.astro";
-import Rail from "../../components/Rail.astro";
-import BookingPanel from "../../components/BookingPanel.astro";
-import MeetingMap from "../../components/MeetingMap.astro";
-import JournalCard from "../../components/JournalCard.astro";
+import Base from "../../../layouts/Base.astro";
+import Gallery from "../../../components/Gallery.astro";
+import Rail from "../../../components/Rail.astro";
+import BookingPanel from "../../../components/BookingPanel.astro";
+import MeetingMap from "../../../components/MeetingMap.astro";
+import JournalCard from "../../../components/JournalCard.astro";
 import { getImage } from "astro:assets";
-import { cancellationDefault, cardImage, categoryName, experienceIdsFor, money, newestFirst } from "../../lib/site";
-import { photo } from "../../lib/images";
-import { experienceSchema } from "../../lib/seo";
+import { cancellationDefault, cardImage, categoryName, cities, cityParam, experienceIdsFor, inCity, money, newestFirst, paths } from "../../../lib/site";
+import { photo } from "../../../lib/images";
+import { experienceSchema } from "../../../lib/seo";
 
 export const getStaticPaths = (async () => {
   const all = (await getCollection("experiences")).sort((a, b) => a.data.order - b.data.order);
-  return all.map((exp) => ({ params: { id: exp.id }, props: { exp } }));
+  return all.map((exp) => ({ params: { city: cityParam(cities[exp.data.city]), id: exp.id }, props: { exp } }));
 }) satisfies GetStaticPaths;
 
 const { exp } = Astro.props;
 const d = exp.data;
+const city = cities[d.city];
+const go = paths(city.id);
 const { Content } = await render(exp);
-const all = (await getCollection("experiences")).sort((a, b) => a.data.order - b.data.order);
+const all = (await getCollection("experiences")).filter(inCity(city.id)).sort((a, b) => a.data.order - b.data.order);
 const related = all.filter((e) => e.data.category === d.category && e.id !== exp.id).slice(0, 4);
 const catalogue = new Set(all.map((e) => e.id));
 // Articles that send readers here, newest first: the page links back to them.
-const stories = newestFirst(await getCollection("journal"))
+const stories = newestFirst((await getCollection("journal")).filter(inCity(city.id)))
   .filter((post) => experienceIdsFor(post, catalogue).includes(exp.id))
   .slice(0, 3);
-const url = new URL(`/experience/${exp.id}/`, Astro.site).href;
+const url = new URL(go.experience(exp.id), Astro.site).href;
 const still = cardImage(d.images);
 const image = "photo" in still
   ? new URL((await getImage({ src: photo(still.photo), width: 1200, format: "jpg" })).src, Astro.site).href
@@ -35,8 +37,8 @@ const image = "photo" in still
 // The snippet under the title in Google: what it is, how long, from how much.
 const description = [
   `${d.blurb.replace(/[.!?]?$/, ".")}`,
-  `${d.durationLabel} in Rome${d.price === null ? "" : `, from ${money(d.price)} per ${d.unit}`}.`,
-  d.requestOnly ? "Ask for a date online." : "Book online with RomeSoMuch.",
+  `${d.durationLabel} in ${city.name}${d.price === null ? "" : `, from ${money(d.price)} per ${d.unit}`}.`,
+  d.requestOnly ? "Ask for a date online." : `Book online with ${city.brand}.`,
 ].join(" ");
 const schema = experienceSchema({
   title: d.title,
@@ -47,15 +49,16 @@ const schema = experienceSchema({
   unit: d.unit,
   durationHours: d.duration,
   categoryName: categoryName(d.category),
-  categoryUrl: new URL(`/experiences/${d.category}/`, Astro.site).href,
+  categoryUrl: new URL(go.category(d.category), Astro.site).href,
   body: exp.body,
+  city,
 });
 ---
-<Base title={`${d.title}${/rome/i.test(d.title) ? "" : " in Rome"} — RomeSoMuch`} description={description} active={d.category} schema={schema} image={image}>
+<Base title={`${d.title}${new RegExp(city.name, "i").test(d.title) ? "" : ` in ${city.name}`} — ${city.brand}`} description={description} active={d.category} schema={schema} image={image}>
   <div class="wrap">
     <header class="dhead">
       <p class="crumb" style="opacity:1;color:var(--muted)">
-        <a href="/">Home</a> / <a href={`/experiences/${d.category}/`}>{categoryName(d.category)}</a>
+        <a href={go.home}>{city.id === "rome" ? "Home" : city.name}</a> / <a href={go.category(d.category)}>{categoryName(d.category)}</a>
       </p>
       <h1 style="font-size:clamp(28px,4.6vw,54px)">{d.title}</h1>
       <p style="margin-top:10px;color:var(--muted);font-size:15px;font-weight:500">{d.blurb}</p>
@@ -94,14 +97,14 @@ const schema = experienceSchema({
 
   <script
     is:inline
-    define:vars={{ id: exp.id, name: d.title, category: d.category, price: d.price }}
+    define:vars={{ id: exp.id, name: d.title, category: d.category, price: d.price, href: go.experience(exp.id) }}
   >
     // Remembered for the rest of the session so a message sent later from the
     // contact page still says which experience the visitor had been reading.
     // It lives here rather than in the form, because a page with a working
     // calendar carries no form at all.
     try {
-      sessionStorage.setItem("rsm-last", `${name} (/experience/${id}/)`);
+      sessionStorage.setItem("rsm-last", `${name} (${href})`);
     } catch {
       /* storage switched off simply means less context in the email */
     }
@@ -125,7 +128,7 @@ const schema = experienceSchema({
   )}
 
   {related.length > 0 && (
-    <Rail title={`More ${categoryName(d.category)}`} items={related} href={`/experiences/${d.category}/`} tone="tone" />
+    <Rail title={`More ${categoryName(d.category)}`} items={related} href={go.category(d.category)} tone="tone" />
   )}
 </Base>
 

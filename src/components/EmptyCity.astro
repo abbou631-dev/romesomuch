@@ -1,0 +1,27 @@
+---
+// What a city shows while it has nothing on sale or nothing written yet:
+// a plain "coming soon" and a way to reach us, never sample content.
+import type { City } from "../lib/site";
+import { whatsapp } from "../lib/site";
+
+interface Props { city: City; what: string }
+const { city, what } = Astro.props;
+---
+<section class="empty-city">
+  <div class="wrap">
+    <p class="lbl">Coming soon</p>
+    <h2>{city.brand} {what} are <span class="hl">on the way</span></h2>
+    <p class="lede">We are putting together our first {what} in {city.name}. Planning a trip? Write to us and we will help you plan it.</p>
+    <p class="act">
+      <a class="btn" href="/contact/">Write to us</a>
+      <a class="btn ghost" href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}>WhatsApp</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .empty-city{padding:clamp(48px,7vw,96px) 0;text-align:center}
+  .empty-city h2{font-size:clamp(30px,4.2vw,54px);margin-top:10px}
+  .empty-city .lede{max-width:52ch;margin:16px auto 0;color:var(--muted);font-weight:500}
+  .empty-city .act{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+</style>

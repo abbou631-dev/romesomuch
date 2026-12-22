@@ -103,7 +103,50 @@ export const experienceIdsFor = (
   catalogue: Set<string>,
 ) => {
   const named = post.data.experiences.map((e) => e.id);
-  const linked = [...(post.body ?? "").matchAll(/\]\(\/experience\/([a-z0-9-]+)\/?\)/g)].map((m) => m[1]);
+  const linked = [...(post.body ?? "").matchAll(/\]\((?:\/[a-z]+)?\/experience\/([a-z0-9-]+)\/?\)/g)].map((m) => m[1]);
   const pick = (ids: string[]) => [...new Set(ids)].filter((id) => catalogue.has(id)).slice(0, 3);
   return [named, linked, topPicks].map(pick).find((ids) => ids.length > 0) ?? [];
 };
+
+// One site, two cities. Rome owns the bare paths it has always had (/, /journal/,
+// /experience/<id>/), so no Rome URL ever moves; every other city lives under its
+// own prefix (/florence/...). An experience or an article belongs to one city,
+// set in its frontmatter, and only ever shows on that city's pages.
+export type CityId = "rome" | "florence";
+
+export type City = {
+  id: CityId;
+  name: string;
+  brand: string;
+  // The path prefix: "" for Rome, "/florence" for Florence.
+  base: string;
+  wikipedia: string;
+};
+
+export const cities: Record<CityId, City> = {
+  rome: { id: "rome", name: "Rome", brand: "RomeSoMuch", base: "", wikipedia: "https://en.wikipedia.org/wiki/Rome" },
+  florence: { id: "florence", name: "Florence", brand: "FlorenceSoMuch", base: "/florence", wikipedia: "https://en.wikipedia.org/wiki/Florence" },
+};
+
+export const cityList = Object.values(cities);
+
+// The [...city] route parameter: undefined for Rome, "florence" for Florence.
+export const cityParam = (c: City) => (c.base ? c.base.slice(1) : undefined);
+
+// Which city a page belongs to, read from its path. Pages shared by both
+// cities (About, Contact, Legal…) fall back to Rome.
+export const cityOfPath = (path: string) =>
+  cityList.find((c) => c.base && (path === c.base || path.startsWith(`${c.base}/`))) ?? cities.rome;
+
+export const paths = (city: CityId) => {
+  const b = cities[city].base;
+  return {
+    home: `${b}/`,
+    category: (slug: string) => `${b}/experiences/${slug}/`,
+    experience: (id: string) => `${b}/experience/${id}/`,
+    journal: `${b}/journal/`,
+    article: (id: string) => `${b}/journal/${id}/`,
+  };
+};
+
+export const inCity = (city: CityId) => (entry: { data: { city: CityId } }) => entry.data.city === city;

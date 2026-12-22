@@ -3,7 +3,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Consent from "../components/Consent.astro";
 import "../styles/global.css";
-import { social } from "../lib/site";
+import { cityOfPath, social } from "../lib/site";
 
 interface Props {
   title: string;
@@ -17,6 +17,9 @@ interface Props {
   // Absolute URL of the picture shared with the link (social cards, AI previews).
   image?: string;
   type?: "website" | "article";
+  // Kept out of search engines but shown with the full navigation: a city's
+  // page that has nothing in it yet.
+  noindex?: boolean;
 }
 const {
   title,
@@ -26,7 +29,9 @@ const {
   schema = [],
   image,
   type = "website",
+  noindex = false,
 } = Astro.props;
+const city = cityOfPath(Astro.url.pathname);
 
 // Every page names its one address on the bare domain, so the www copy never
 // counts as a second site.
@@ -54,12 +59,13 @@ const identity = Astro.url.pathname === "/" && JSON.stringify([
     <title>{title}</title>
     <meta name="description" content={description} />
     {unlisted && <meta name="robots" content="noindex, nofollow" />}
+    {noindex && !unlisted && <meta name="robots" content="noindex, follow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta property="og:site_name" content="RomeSoMuch" />
+    <meta property="og:site_name" content={city.brand} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

@@ -1,11 +1,12 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import Shot from "./Shot.astro";
+import { paths } from "../lib/site";
 
 interface Props { post: CollectionEntry<"journal"> }
 const { post } = Astro.props;
 ---
-<a class="card jcard" href={`/journal/${post.id}/`}>
+<a class="card jcard" href={paths(post.data.city).article(post.id)}>
   <div class="shot"><Shot image={{ photo: post.data.cover }} alt={post.data.title} /></div>
   <div class="cbody">
     <h3>{post.data.title}</h3>

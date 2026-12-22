@@ -1,6 +1,8 @@
 // Structured data (schema.org) for Journal articles, so search engines and AI
 // assistants can read the article, its date and its questions without guessing.
-import { author, postTime, social } from "./site";
+import { author, postTime, social, type City } from "./site";
+
+const SITE = "https://romesomuch.com";
 
 const ORG = { "@type": "Organization", name: "RomeSoMuch", url: "https://romesomuch.com/", sameAs: social.map((s) => s.url) };
 
@@ -53,6 +55,7 @@ export const articleSchema = (o: {
   image?: string;
   authorImage?: string;
   body?: string;
+  city: City;
 }) => {
   const words = plain(o.body ?? "").split(" ").filter(Boolean).length;
   const out: object[] = [
@@ -79,14 +82,14 @@ export const articleSchema = (o: {
       publisher: { ...ORG, logo: { "@type": "ImageObject", url: "https://romesomuch.com/favicon-192.png" } },
       inLanguage: "en",
       wordCount: words,
-      about: { "@type": "City", name: "Rome", sameAs: "https://en.wikipedia.org/wiki/Rome" },
+      about: { "@type": "City", name: o.city.name, sameAs: o.city.wikipedia },
     },
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://romesomuch.com/" },
-        { "@type": "ListItem", position: 2, name: "Journal", item: "https://romesomuch.com/journal/" },
+        { "@type": "ListItem", position: 1, name: o.city.id === "rome" ? "Home" : o.city.name, item: `${SITE}${o.city.base}/` },
+        { "@type": "ListItem", position: 2, name: "Journal", item: `${SITE}${o.city.base}/journal/` },
         { "@type": "ListItem", position: 3, name: o.title, item: o.url },
       ],
     },
@@ -108,6 +111,7 @@ export const experienceSchema = (o: {
   categoryName: string;
   categoryUrl: string;
   body?: string;
+  city: City;
 }) => [
   {
     "@context": "https://schema.org",
@@ -116,9 +120,9 @@ export const experienceSchema = (o: {
     description: o.blurb,
     url: o.url,
     ...(o.image && { image: [o.image] }),
-    touristType: "Visitors to Rome",
+    touristType: `Visitors to ${o.city.name}`,
     provider: ORG,
-    itinerary: { "@type": "City", name: "Rome", sameAs: "https://en.wikipedia.org/wiki/Rome" },
+    itinerary: { "@type": "City", name: o.city.name, sameAs: o.city.wikipedia },
     ...(o.price !== null && {
       offers: {
         "@type": "Offer",
@@ -134,7 +138,7 @@ export const experienceSchema = (o: {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "https://romesomuch.com/" },
+      { "@type": "ListItem", position: 1, name: o.city.id === "rome" ? "Home" : o.city.name, item: `${SITE}${o.city.base}/` },
       { "@type": "ListItem", position: 2, name: o.categoryName, item: o.categoryUrl },
       { "@type": "ListItem", position: 3, name: o.title, item: o.url },
     ],

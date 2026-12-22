@@ -36,6 +36,8 @@ collections:
     summary: "{{order}} · {{title}} — €{{price}}"
     sortable_fields: [order, title, price, category]
     view_groups:
+      - label: City
+        field: city
       - label: Category
         field: category
     fields:
@@ -45,6 +47,15 @@ collections:
         value_type: int
         min: 1
         hint: Position in the card rails. Lower comes first.
+
+      - name: city
+        label: City
+        widget: select
+        default: rome
+        options:
+          - { label: Rome, value: rome }
+          - { label: Florence, value: florence }
+        hint: Rome pages live at /experience/name/, Florence pages at /florence/experience/name/.
 
       - name: title
         label: Title
@@ -203,7 +214,19 @@ collections:
     identifier_field: title
     summary: "{{title}} — {{date}}"
     sortable_fields: [title, date]
+    view_groups:
+      - label: City
+        field: city
     fields:
+      - name: city
+        label: City
+        widget: select
+        default: rome
+        options:
+          - { label: Rome, value: rome }
+          - { label: Florence, value: florence }
+        hint: Listed only in this city's Journal. Florence articles live at /florence/journal/name/.
+
       - name: title
         label: Title
         widget: string
