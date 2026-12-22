@@ -20,8 +20,9 @@ const chosen = topPicks.map((id) => all.find((e) => e.id === id)!).filter(Boolea
 const picks = chosen.length > 0 ? chosen : all.slice(0, 6);
 const posts = newestFirst((await getCollection("journal")).filter(inCity(city.id)));
 const rome = city.id === "rome";
-// The hero clip: Rome's has always been home-hero, every other city's is <city>-hero.
-const hero = rome ? "/media/home-hero" : `/media/${city.id}-hero`;
+// The hero clip, without extension (the poster is "<name>-poster.jpg"). A
+// re-edited clip gets a new name, so no cache keeps serving the old cut.
+const hero = { rome: "/media/home-hero", florence: "/media/florence-hero-2" }[city.id];
 ---
 <Base title={`${city.brand} — experiences in ${city.name}`} noindex={all.length + posts.length === 0}>
   <section class="vhero" style={`--poster:url(${hero}-poster.jpg)`}>
