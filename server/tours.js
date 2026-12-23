@@ -17,7 +17,7 @@ import site from "../src/data/site.json";
 const ROME = "Europe/Rome";
 // Seats are taken by confirmed bookings, by requests waiting for the owner
 // (card authorised), and by a booking waiting for its payment for 20 minutes.
-const HOLD = "(status IN ('confirmed', 'requested') OR (status = 'pending' AND created_at > datetime('now', '-20 minutes')))";
+export const HOLD = "(status IN ('confirmed', 'requested') OR (status = 'pending' AND created_at > datetime('now', '-20 minutes')))";
 const MONTHS_AHEAD = 12;
 const notifyTo = (env) => env.CRM_NOTIFY ?? "romesomuch@gmail.com";
 const replyTo = site.contactEmail;
@@ -39,16 +39,16 @@ export function romeInstant(date, time) {
   }
   return guess;
 }
-const weekday = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
-const addDays = (date, n) => {
+export const weekday = (date) => new Date(`${date}T12:00:00Z`).getUTCDay();
+export const addDays = (date, n) => {
   const d = new Date(`${date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MONTH = /^\d{4}-\d{2}$/;
-const isDate = (s) => DATE.test(s ?? "") && !Number.isNaN(Date.parse(`${s}T12:00:00Z`)) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
+export const isDate = (s) => DATE.test(s ?? "") && !Number.isNaN(Date.parse(`${s}T12:00:00Z`)) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s);
 
 // ---- formatting -----------------------------------------------------------------
 
@@ -87,7 +87,7 @@ export const depositFor = (tour, total, guests, discount = 0) => {
 // like to start ("morning, around 10"); tour_bookings.time keeps that text
 // until the owner replaces it with the agreed time. The day is the slot
 // (capacity counts per day).
-const freeTime = (tour) => tour.times.length === 0;
+export const freeTime = (tour) => tour.times.length === 0;
 // The bookings that share a slot with one at `time`: same time, or same day.
 // The guest's own words for the start time: 2 to 80 characters.
 const timeNote = (s) => typeof s === "string" && s.trim().length >= 2 && s.length <= 80;
@@ -112,22 +112,30 @@ export const fromGuests = (t) => (t.price_tiers
 // Open start times of one month: { "2026-11-21": [{ time, left }] }. A day is
 // listed only if it runs and still has a time that can be sold.
 export async function availability(env, tour, month) {
-  const [{ results: used }, { results: closed }] = await env.CRM_DB.batch([
+  const [{ results: used }, { results: closed }, { results: special }] = await env.CRM_DB.batch([
     env.CRM_DB.prepare(`SELECT date, time, ${usedSql(tour)} AS n FROM tour_bookings WHERE slug = ? AND date LIKE ? AND ${HOLD} GROUP BY date, time`)
       .bind(tour.slug, `${month}-%`),
     env.CRM_DB.prepare("SELECT date FROM tour_closures WHERE slug = ? AND date LIKE ?").bind(tour.slug, `${month}-%`),
+    env.CRM_DB.prepare("SELECT date, times FROM tour_day_times WHERE slug = ? AND date LIKE ?").bind(tour.slug, `${month}-%`),
   ]);
-  return openSlots(tour, month, used, closed.map((r) => r.date));
+  return openSlots(tour, month, used, closed.map((r) => r.date), dayTimesMap(special));
 }
+
+// Days whose start times differ from tours.times (set by the operator or the
+// owner): rows { date, times JSON } → Map date → ["HH:MM"].
+export const dayTimesMap = (rows) => new Map(rows.map((r) => [r.date, JSON.parse(r.times)]));
+// The start times of one day: its own list if it has one, else the usual ones.
+export const timesOn = (tour, date, special) => special.get(date) ?? tour.times;
 
 // The same for several experiences and days at once, in two queries (the
 // WhatsApp bot looks at the whole catalogue for a customer's stay):
 // { slug: { date: [{ time, left }] } } for the dates from..to.
 export async function availabilityAll(env, tours, from, to) {
-  const [{ results: used }, { results: closed }] = await env.CRM_DB.batch([
+  const [{ results: used }, { results: closed }, { results: special }] = await env.CRM_DB.batch([
     env.CRM_DB.prepare(`SELECT slug, date, time, count(*) AS bookings, coalesce(sum(guests), 0) AS guests FROM tour_bookings
       WHERE date BETWEEN ? AND ? AND ${HOLD} GROUP BY slug, date, time`).bind(from, to),
     env.CRM_DB.prepare("SELECT slug, date FROM tour_closures WHERE date BETWEEN ? AND ?").bind(from, to),
+    env.CRM_DB.prepare("SELECT slug, date, times FROM tour_day_times WHERE date BETWEEN ? AND ?").bind(from, to),
   ]);
   const months = [];
   for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = addDays(`${m}-28`, 7).slice(0, 7)) months.push(m);
@@ -135,9 +143,10 @@ export async function availabilityAll(env, tours, from, to) {
   for (const tour of tours) {
     const mine = used.filter((r) => r.slug === tour.slug).map((r) => ({ ...r, n: tour.unit === "group" ? r.bookings : r.guests }));
     const shut = closed.filter((r) => r.slug === tour.slug).map((r) => r.date);
+    const own = dayTimesMap(special.filter((r) => r.slug === tour.slug));
     out[tour.slug] = {};
     for (const month of months) {
-      for (const [date, times] of Object.entries(openSlots(tour, month, mine, shut))) {
+      for (const [date, times] of Object.entries(openSlots(tour, month, mine, shut, own))) {
         if (date >= from && date <= to) out[tour.slug][date] = times;
       }
     }
@@ -145,8 +154,9 @@ export async function availabilityAll(env, tours, from, to) {
   return out;
 }
 
-// `used`: seats taken per date and time ({ date, time, n }); `closed`: dates.
-function openSlots(tour, month, used, closed) {
+// `used`: seats taken per date and time ({ date, time, n }); `closed`: dates;
+// `special`: days with their own start times (dayTimesMap).
+function openSlots(tour, month, used, closed, special = new Map()) {
   const now = Date.now();
   const [y, m] = month.split("-").map(Number);
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -162,7 +172,7 @@ function openSlots(tour, month, used, closed) {
       if (romeInstant(date, "23:59") - tour.cutoff_hours * 3600e3 > now) out[date] = [{ time: "", left: Math.max(0, tour.capacity - n) }];
       continue;
     }
-    const times = tour.times
+    const times = timesOn(tour, date, special)
       .filter((time) => romeInstant(date, time) - tour.cutoff_hours * 3600e3 > now)
       .map((time) => ({ time, left: Math.max(0, tour.capacity - (taken.get(`${date} ${time}`) ?? 0)) }));
     if (times.length) out[date] = times;
@@ -341,7 +351,9 @@ async function hold(env, origin, body) {
   if (freeTime(tour)) {
     if (!timeNote(time)) throw new Invalid("missing_fields");
   } else {
-    if (!TIME.test(time ?? "") || !tour.times.includes(time)) throw new Invalid("slot_closed");
+    // Whether the time runs that day (usual or the day's own times) is checked
+    // through availability below.
+    if (!TIME.test(time ?? "")) throw new Invalid("slot_closed");
     if (romeInstant(date, time) - tour.cutoff_hours * 3600e3 <= Date.now()) throw new Invalid("slot_closed");
   }
   const open = await availability(env, tour, date.slice(0, 7));
@@ -802,18 +814,34 @@ function preview(b, kind) {
 // does not run are flagged; the owner may still move a booking there.
 async function slotsFor(env, b, tour, date) {
   if (!isDate(date)) throw new Invalid("Data non valida.");
-  const [{ results: used }, closed] = await Promise.all([
+  const [{ results: used }, closed, { results: special }] = await Promise.all([
     env.CRM_DB.prepare(`SELECT time, ${usedSql(tour)} AS n FROM tour_bookings WHERE slug = ? AND date = ? AND id != ? AND ${HOLD} GROUP BY time`)
       .bind(tour.slug, date, b.id).all(),
     env.CRM_DB.prepare("SELECT 1 FROM tour_closures WHERE slug = ? AND date = ?").bind(tour.slug, date).first(),
+    env.CRM_DB.prepare("SELECT date, times FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, date).all(),
   ]);
+  const listed = timesOn(tour, date, dayTimesMap(special));
   const base = { date, closed: Boolean(closed), runs: tour.weekdays.includes(String(weekday(date))), free_time: freeTime(tour), need: need(tour, b.guests), unit: tour.unit };
   if (freeTime(tour)) return { ...base, left: tour.capacity - used.reduce((a, r) => a + r.n, 0), times: [] };
   const taken = new Map(used.map((r) => [r.time, r.n]));
   // A booking at a time no longer on the list keeps that time as a choice.
-  const times = [...new Set([...tour.times, ...(date === b.date && TIME.test(b.time) ? [b.time] : [])])].sort();
-  return { ...base, times: times.map((time) => ({ time, left: tour.capacity - (taken.get(time) ?? 0), listed: tour.times.includes(time) })) };
+  const times = [...new Set([...listed, ...(date === b.date && TIME.test(b.time) ? [b.time] : [])])].sort();
+  return { ...base, times: times.map((time) => ({ time, left: tour.capacity - (taken.get(time) ?? 0), listed: listed.includes(time) })) };
 }
+
+// The days from..to (to empty = one day), today or later, at most a year.
+export function closingDays(from, to) {
+  to ||= from;
+  if (!isDate(from) || !isDate(to)) throw new Invalid("Data non valida.");
+  if (from < today()) throw new Invalid("Non puoi chiudere un giorno già passato.");
+  if (to < from) throw new Invalid("La data finale viene prima di quella iniziale.");
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  if (days.length > 366) throw new Invalid("Al massimo un anno alla volta.");
+  return days;
+}
+export const closeDays = (env, slug, days) =>
+  env.CRM_DB.batch(days.map((d) => env.CRM_DB.prepare("INSERT OR IGNORE INTO tour_closures (slug, date) VALUES (?, ?)").bind(slug, d)));
 
 export async function crmApi(request, env, path) {
   const url = new URL(request.url);
@@ -861,11 +889,18 @@ export async function crmApi(request, env, path) {
     return json(results.map((g) => ({ ...g, url: giftUrl(g), token: undefined })));
   }
   if (what === "catalog" && !key && method === "GET") {
-    const [{ results: tours }, { results: closures }] = await db.batch([
+    const [{ results: tours }, { results: closures }, { results: special }, { results: operators }] = await db.batch([
       db.prepare("SELECT * FROM tours ORDER BY position IS NULL, position, title"),
       db.prepare("SELECT slug, date FROM tour_closures WHERE date >= ? ORDER BY date").bind(today()),
+      db.prepare("SELECT slug, date, times FROM tour_day_times WHERE date >= ? ORDER BY date").bind(today()),
+      db.prepare("SELECT o.id, o.name, o.email, o.access_until, ot.slug FROM tour_operator_tours ot JOIN tour_operators o ON o.id = ot.operator_id ORDER BY o.name"),
     ]);
-    return json(tours.map((t) => ({ ...parseTour(t), closures: closures.filter((c) => c.slug === t.slug).map((c) => c.date) })));
+    return json(tours.map((t) => ({
+      ...parseTour(t),
+      closures: closures.filter((c) => c.slug === t.slug).map((c) => c.date),
+      day_times: special.filter((c) => c.slug === t.slug).map((c) => ({ date: c.date, times: JSON.parse(c.times) })),
+      operators: operators.filter((o) => o.slug === t.slug).map(({ slug: _, ...o }) => o),
+    })));
   }
   // CRM Esperienze, drag and drop: the slugs in their new order.
   if (what === "catalog" && key === "order" && method === "PUT") {
@@ -888,16 +923,14 @@ export async function crmApi(request, env, path) {
     // One day ({ date }) or every day from..to, today or later.
     if (action === "closures" && method === "POST") {
       const body = await request.json();
-      const from = body.from ?? body.date;
-      const to = body.to || from;
-      if (!isDate(from) || !isDate(to)) throw new Invalid("Data non valida.");
-      if (from < today()) throw new Invalid("Non puoi chiudere un giorno già passato.");
-      if (to < from) throw new Invalid("La data finale viene prima di quella iniziale.");
-      const days = [];
-      for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
-      if (days.length > 366) throw new Invalid("Al massimo un anno alla volta.");
-      await db.batch(days.map((d) => db.prepare("INSERT OR IGNORE INTO tour_closures (slug, date) VALUES (?, ?)").bind(key, d)));
+      const days = closingDays(body.from ?? body.date, body.to);
+      await closeDays(env, key, days);
       return json({ ok: true, closed: days.length });
+    }
+    // Back to the usual start times on a day that had its own.
+    if (action === "day-times" && extra && method === "DELETE") {
+      await db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(key, extra).run();
+      return json({ ok: true });
     }
     // What a guest of this experience receives, sent to the owner to check.
     if (action === "sample-email" && method === "POST") {

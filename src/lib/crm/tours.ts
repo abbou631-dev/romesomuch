@@ -4,7 +4,7 @@
 // (server/tours.js), owner only. Money is the owner's: the deposits that
 // reached Stripe; the balance goes to the operator on the day.
 
-import { type Field, type Row, apiFor, say, form, esc, eur, day, today, head, kpi, table, stackTables, badge } from "./ui";
+import { type Field, type Row, apiFor, say, form, esc, eur, day, today, ago, head, kpi, table, stackTables, badge } from "./ui";
 import { AI_VISITS, SOURCES, VISITS } from "../../../server/tour-sources.js";
 import { cancelPolicy, refundShare } from "../../../server/tour-policy.js";
 import { leadsView, botView, bindBot, loadLeadsForTest } from "./bot";
@@ -429,7 +429,8 @@ function tourView(t: Row) {
       <dt>Chiusura vendite</dt><dd>${t.cutoff_hours} ore prima</dd>
       <dt>Cancellazione</dt><dd>${esc(cancelPolicy(t))}</dd>
       <dt>Punto d'incontro</dt><dd>${esc(t.meeting_point ?? "—")}</dd>
-      <dt>Operatore</dt><dd>${t.operator_email ? `${esc(t.operator_email)} · riceve le nuove prenotazioni` : "—"}</dd>
+      <dt>Email nuove prenotazioni</dt><dd>${t.operator_email ? `${esc(t.operator_email)} · riceve una copia` : "—"}</dd>
+      <dt>Operatori</dt><dd>${t.operators.length ? t.operators.map((o: Row) => `${esc(o.name)} <small class="mute">${esc(o.email)}${o.access_until < today() ? " · accesso scaduto" : ""}</small>`).join(" · ") : "—"} · <a href="#/operatori">gestisci</a></dd>
     </dl>
     </section>
     <section class="panel">
@@ -443,8 +444,53 @@ function tourView(t: Row) {
     </form>
     <small class="mute">Per un giorno solo lascia vuoto "Fino al".</small>
     </section>
+    ${t.day_times.length ? `<section class="panel">
+    <h2>Giorni con orari cambiati</h2>
+    <div class="closures">${t.day_times.map((x: Row) =>
+      `<span class="chip">${day(x.date)}: ${x.times.map(esc).join(", ")} <button class="link" data-usual-day="${esc(t.slug)}|${x.date}" aria-label="Orari di sempre il ${day(x.date)}">✕</button></span>`).join("")}</div>
+    <small class="mute">Di solito dagli operatori nel loro calendario. ✕ rimette gli orari di sempre.</small>
+    </section>` : ""}
     ${previewPanel(`tours/catalog/${t.slug}`, Boolean(t.verify), "esempio: 2 ospiti fra 7 giorni")}`;
   loadPreview();
+}
+
+// ---- Operatori --------------------------------------------------------------------
+
+// Who runs which experience: they get an emailed link to /operatori/, no
+// password, valid until "Accesso fino al" (6 months, Rinnova adds 6 more).
+let operators: Row[] = [];
+async function operatorsView() {
+  operators = await api<Row[]>("tours/operators");
+  const now = today();
+  const rows = operators.map((o) => `<tr>
+    <td><strong>${esc(o.name)}</strong><br /><small class="mute">${esc(o.email)}</small></td>
+    <td>${o.slugs.map((x: string) => esc(tours.find((t) => t.slug === x)?.title ?? x)).join("<br />")}</td>
+    <td>${o.access_until < now ? badge("scaduto", `scaduto il ${day(o.access_until)}`) : day(o.access_until)}</td>
+    <td>${o.last_seen ? esc(ago(`${String(o.last_seen).replace(" ", "T")}Z`)) : '<span class="mute">mai entrato</span>'}</td>
+    <td class="acts">
+      <button class="link" data-op-view="${o.id}">Vedi come operatore</button>
+      <button class="link" data-op-edit="${o.id}">Modifica</button>
+      <button class="link" data-op-link="${o.id}">Manda link</button>
+      <button class="link" data-op-renew="${o.id}">Rinnova 6 mesi</button>
+      <button class="link danger" data-op-delete="${o.id}">Rimuovi</button>
+    </td></tr>`);
+  view.innerHTML = `${head("Operatori", '<button class="btn primary" data-op-new>Nuovo operatore</button>',
+    "Chi svolge le esperienze. Entrano da romesomuch.com/operatori con un link via email, senza password: vedono il calendario con le prenotazioni, chiudono giorni e cambiano gli orari di singoli giorni. Le modifiche valgono subito sul sito e ti arriva un'email.")}
+    <section class="panel">${table(["Operatore", "Esperienze", "Accesso fino al", "Ultimo accesso", ""], rows, "Nessun operatore. Aggiungine uno.")}</section>`;
+}
+
+function editOperator(o?: Row) {
+  const fields: Field[] = [
+    { name: "name", label: "Nome", required: true },
+    { name: "email", label: "Email", type: "email", required: true, hint: o ? "Cambiandola, la vecchia email esce dal calendario" : "Riceve subito il link per entrare (vale 7 giorni)" },
+    { name: "slugs", label: "Esperienze che gestisce", type: "checks", options: tours.map((t) => [t.slug, t.title] as [string, string]), required: true },
+    { name: "access_until", label: "Accesso fino al", type: "date", hint: "Vuoto: 6 mesi da oggi" },
+  ];
+  form(o ? o.name : "Nuovo operatore", fields, o ?? {}, async (data) => {
+    if (o) { await api(`tours/operators/${o.id}`, { method: "PATCH", data }); return; }
+    const made = await api<Row>("tours/operators", { method: "POST", data });
+    if (!made.emailed) say("Operatore aggiunto, ma l'email col link non è partita", true);
+  }, render);
 }
 
 // ---- Codici sconto ------------------------------------------------------------------
@@ -564,6 +610,7 @@ async function render() {
     [tours, sum] = await Promise.all([api<Row[]>("tours/catalog"), api<Row>("tours/summary")]);
     if (route === "sconti") { await promosView(); stackTables(view); return; }
     if (route === "gift") { await giftsView(); stackTables(view); return; }
+    if (route === "operatori") { await operatorsView(); stackTables(view); return; }
     previewFrom = "";
     if (route === "prenotazione" && arg) { await bookingView(Number(arg)); return; }
     const tour = tours.find((t) => t.slug === arg);
@@ -661,6 +708,31 @@ view.addEventListener("click", (event) => {
       if (!r.emailed) throw new Error("L'email non è partita");
     }, "Email di conferma di prova mandata alla casella delle notifiche");
   } else if (d.tour) { const t = tours.find((x) => x.slug === d.tour); if (t) editTour(t); }
+  else if ("opNew" in d) editOperator();
+  else if (d.opView) {
+    // Opened before the request so the browser does not block the new tab.
+    const tab = window.open("about:blank", "_blank");
+    api(`tours/operators/${d.opView}/view`, { method: "POST", data: {} })
+      .then(() => { if (tab) tab.location.href = "/operatori/"; else location.href = "/operatori/"; })
+      .catch((error) => { tab?.close(); say(error.message, true); });
+  }
+  else if (d.opEdit) { const o = operators.find((x) => x.id === Number(d.opEdit)); if (o) editOperator(o); }
+  else if (d.opLink) {
+    const o = operators.find((x) => x.id === Number(d.opLink));
+    if (o && confirm(`Mandare a ${o.email} un nuovo link per entrare (vale 7 giorni)?`)) {
+      act(async () => { if (!(await api<Row>(`tours/operators/${o.id}/link`, { method: "POST", data: {} })).emailed) throw new Error("L'email non è partita"); }, "Link mandato");
+    }
+  } else if (d.opRenew) {
+    act(async () => { const r = await api<Row>(`tours/operators/${d.opRenew}/renew`, { method: "POST", data: {} }); say(`Accesso fino al ${day(r.access_until)}`); }, "Accesso rinnovato");
+  } else if (d.opDelete) {
+    const o = operators.find((x) => x.id === Number(d.opDelete));
+    if (o && confirm(`Rimuovere ${o.name}? Esce subito dal calendario. Giorni chiusi e orari che ha cambiato restano.`)) {
+      act(() => api(`tours/operators/${o.id}`, { method: "DELETE" }), "Operatore rimosso");
+    }
+  } else if (d.usualDay) {
+    const [s, date] = d.usualDay.split("|");
+    act(() => api(`tours/catalog/${s}/day-times/${date}`, { method: "DELETE" }), "Tornati gli orari di sempre");
+  }
   else if (d.openDay) {
     const [s, date] = d.openDay.split("|");
     act(() => api(`tours/catalog/${s}/closures/${date}`, { method: "DELETE" }), "Giorno riaperto");
