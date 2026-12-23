@@ -468,6 +468,7 @@ async function operatorsView() {
     <td>${o.access_until < now ? badge("scaduto", `scaduto il ${day(o.access_until)}`) : day(o.access_until)}</td>
     <td>${o.last_seen ? esc(ago(`${String(o.last_seen).replace(" ", "T")}Z`)) : '<span class="mute">mai entrato</span>'}</td>
     <td class="acts">
+      <button class="link" data-op-view="${o.id}">Vedi come operatore</button>
       <button class="link" data-op-edit="${o.id}">Modifica</button>
       <button class="link" data-op-link="${o.id}">Manda link</button>
       <button class="link" data-op-renew="${o.id}">Rinnova 6 mesi</button>
@@ -708,6 +709,13 @@ view.addEventListener("click", (event) => {
     }, "Email di conferma di prova mandata alla casella delle notifiche");
   } else if (d.tour) { const t = tours.find((x) => x.slug === d.tour); if (t) editTour(t); }
   else if ("opNew" in d) editOperator();
+  else if (d.opView) {
+    // Opened before the request so the browser does not block the new tab.
+    const tab = window.open("about:blank", "_blank");
+    api(`tours/operators/${d.opView}/view`, { method: "POST", data: {} })
+      .then(() => { if (tab) tab.location.href = "/operatori/"; else location.href = "/operatori/"; })
+      .catch((error) => { tab?.close(); say(error.message, true); });
+  }
   else if (d.opEdit) { const o = operators.find((x) => x.id === Number(d.opEdit)); if (o) editOperator(o); }
   else if (d.opLink) {
     const o = operators.find((x) => x.id === Number(d.opLink));

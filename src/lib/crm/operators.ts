@@ -214,6 +214,14 @@ export async function start() {
   try {
     me = await api<Row>("me");
     document.getElementById("who")!.textContent = me.name;
+    if (me.preview) {
+      // The owner looking through the operator's eyes; changes are real.
+      const bar = document.createElement("div");
+      bar.className = "preview-bar";
+      bar.innerHTML = `<span>Anteprima: stai vedendo il calendario di <strong>${esc(me.name)}</strong> come lo vede l'operatore. Le modifiche che fai qui valgono davvero sul sito.${me.access_until < me.today ? " <strong>Il suo accesso è scaduto:</strong> lui ora non può entrare." : ""}</span>
+        <form method="post" action="/api/operatori/logout"><button type="submit" class="link">Torna al CRM</button></form>`;
+      document.body.prepend(bar);
+    }
     shown = me.today.slice(0, 7);
     if (me.tours.length === 1) slug = me.tours[0].slug;
     await Promise.all([loadMonth(), loadList()]);

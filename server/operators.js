@@ -8,9 +8,14 @@
 
 import { Invalid, json, redirect, today, setCookie, sign, verify, readCookie, throttled, failed } from "./common.js";
 import { mail, randomToken, sha256 } from "./access.js";
+import { ownerSignedIn } from "./sessions.js";
 import { HOLD, TIME, isDate, getTour, freeTime, closingDays, closeDays } from "./tours.js";
 
 export const OPERATOR_COOKIE = "rsm_op";
+// Set by the CRM's "Vedi come operatore": the owner sees one operator's
+// calendar exactly as they do, for 2 hours, while signed in to the CRM.
+export const OPERATOR_VIEW_COOKIE = "rsm_op_view";
+const VIEW_DAYS = 1 / 12;
 export const ACCESS_MONTHS = 6;
 const INVITE_DAYS = 7;
 const LOGIN_MINUTES = 30;
@@ -34,11 +39,21 @@ async function operatorCookie(env, op) {
   return setCookie(OPERATOR_COOKIE, await sign(env, "operator", [op.id, op.session_version], days), days);
 }
 
+// The owner previewing an operator comes first (even an expired one, to
+// check what they would see); otherwise the operator's own cookie.
 export async function operatorSession(request, env) {
-  const parts = await verify(env, "operator", readCookie(request, OPERATOR_COOKIE));
-  if (!parts) return null;
-  const op = await env.CRM_DB.prepare("SELECT * FROM tour_operators WHERE id = ?").bind(Number(parts[0])).first();
-  if (!op || String(op.session_version) !== parts[1] || op.access_until < today()) return null;
+  const viewing = await verify(env, "opview", readCookie(request, OPERATOR_VIEW_COOKIE));
+  let op = null;
+  if (viewing && (await ownerSignedIn(request, env))) {
+    op = await env.CRM_DB.prepare("SELECT * FROM tour_operators WHERE id = ?").bind(Number(viewing[0])).first();
+    if (op) op.preview = true;
+  }
+  if (!op) {
+    const parts = await verify(env, "operator", readCookie(request, OPERATOR_COOKIE));
+    if (!parts) return null;
+    op = await env.CRM_DB.prepare("SELECT * FROM tour_operators WHERE id = ?").bind(Number(parts[0])).first();
+    if (!op || String(op.session_version) !== parts[1] || op.access_until < today()) return null;
+  }
   const { results } = await env.CRM_DB.prepare("SELECT slug FROM tour_operator_tours WHERE operator_id = ?").bind(op.id).all();
   return { ...op, slugs: results.map((r) => r.slug) };
 }
@@ -113,7 +128,8 @@ async function stranded(env, slug, days, times) {
   return times ? results.filter((r) => !times.includes(r.time)) : results;
 }
 
-const tell = (env, op, tour, what) => mail(env, {
+// The owner acting in a preview made the change: no email to themselves.
+const tell = (env, op, tour, what) => op.preview ? Promise.resolve(false) : mail(env, {
   to: notifyTo(env),
   subject: `RomeSoMuch · ${op.name} ha cambiato il calendario`,
   text: `${op.name} (${op.email}) ha cambiato il calendario di ${tour.title}:\n\n${what}\n\nÈ già così sul sito. Lo vedi anche in CRM Tour → Esperienze → ${tour.title}.`,
@@ -126,13 +142,13 @@ export async function operatorApi(request, env, path, op) {
   const db = env.CRM_DB;
 
   if (what === "me" && method === "GET") {
-    await db.prepare("UPDATE tour_operators SET last_seen = datetime('now') WHERE id = ?").bind(op.id).run();
+    if (!op.preview) await db.prepare("UPDATE tour_operators SET last_seen = datetime('now') WHERE id = ?").bind(op.id).run();
     const { results } = await db.prepare(`SELECT slug, title, unit, capacity, times, weekdays, cutoff_hours, active FROM tours
       WHERE slug IN (${inList(op.slugs)}) ORDER BY position IS NULL, position, title`).bind(...op.slugs).all();
     return new Response(JSON.stringify({
-      name: op.name, email: op.email, access_until: op.access_until, today: today(),
+      name: op.name, email: op.email, access_until: op.access_until, today: today(), preview: Boolean(op.preview),
       tours: results.map((t) => ({ ...t, times: JSON.parse(t.times), free_time: JSON.parse(t.times).length === 0 })),
-    }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": await operatorCookie(env, op) } });
+    }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...(op.preview ? {} : { "Set-Cookie": await operatorCookie(env, op) }) } });
   }
 
   // One month of the calendar: closed days, days with their own times, and
@@ -220,7 +236,13 @@ export async function operatorRoutes(request, env, path) {
   const url = new URL(request.url);
   if (path[0] === "login" && request.method === "POST") return loginLink(request, env);
   if (path[0] === "enter" && request.method === "GET") return enter(env, url);
-  if (path[0] === "logout" && request.method === "POST") return redirect("/operatori/login/", { "Set-Cookie": setCookie(OPERATOR_COOKIE, "", 0) });
+  if (path[0] === "logout" && request.method === "POST") {
+    // The owner leaving a preview goes back to the CRM, still signed in there.
+    if ((await operatorSession(request, env))?.preview) {
+      return redirect("/crm/tour/#/operatori", { "Set-Cookie": setCookie(OPERATOR_VIEW_COOKIE, "", 0) });
+    }
+    return redirect("/operatori/login/", { "Set-Cookie": setCookie(OPERATOR_COOKIE, "", 0) });
+  }
   const op = await operatorSession(request, env);
   if (!op) return json({ error: "Accesso richiesto." }, 401);
   return operatorApi(request, env, path, op);
@@ -285,6 +307,11 @@ export async function operatorsAdmin(request, env, path) {
       ...setTours(env, id, v.slugs),
     ]);
     return json({ ok: true });
+  }
+  if (action === "view" && method === "POST") {
+    return new Response(JSON.stringify({ ok: true }), {
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": setCookie(OPERATOR_VIEW_COOKIE, await sign(env, "opview", [id], VIEW_DAYS), VIEW_DAYS) },
+    });
   }
   if (action === "link" && method === "POST") {
     if (op.access_until < today()) throw new Invalid("L'accesso è scaduto: rinnovalo prima.");
