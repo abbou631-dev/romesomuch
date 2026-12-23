@@ -221,6 +221,14 @@ const { slug, title, maxGuests = null } = Astro.props;
       if (match) cc.value = match.value;
     } catch { /* keeps +1 */ }
 
+    // Steps before the booking, each reported once per page for the adverts.
+    const reached = new Set<string>();
+    const step = (key: string) => {
+      if (reached.has(key)) return;
+      reached.add(key);
+      (window as any).rsmTrack?.(key, { value: 0, currency: "EUR" });
+    };
+
     const showErr = (m = "") => { err.textContent = m; err.hidden = !m; };
     const api = async (path: string, body?: unknown) => {
       const r = await fetch(`/api/tours/${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
@@ -381,7 +389,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         const out = $("output"); out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump");
       }
       else if (d.m) { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + Number(d.m), 1); load(); return; }
-      else if (d.d) { state.date = d.d; state.time = state.tour?.freeTime && pref.value.trim().length >= 2 ? pref.value.trim() : ""; hidePay(); calendar(); times(); }
+      else if (d.d) { state.date = d.d; state.time = state.tour?.freeTime && pref.value.trim().length >= 2 ? pref.value.trim() : ""; hidePay(); calendar(); times(); step("DateChosen"); }
       else if (d.t) { state.time = d.t; hidePay(); times(); }
       else if ("apply" in d) { applyPromo(); return; }
       else if ("giftapply" in d) { applyGift(); return; }
@@ -471,6 +479,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         state.pe.mount($("[data-pe]"));
         $("[data-paybtn]").textContent = verify() ? `Authorise ${eur(r.deposit)}` : allOnline() ? `Pay ${eur(r.deposit)}` : `Pay ${eur(r.deposit)} deposit`;
         go.hidden = true; $("[data-pay]").hidden = false;
+        step("PaymentStep");
         setTimeout(() => $("[data-pay]").scrollIntoView({ behavior: "smooth", block: "start" }), 150);
       } catch (e) {
         const code = (e as any).code;

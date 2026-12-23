@@ -1,5 +1,5 @@
 ---
-import { metaPixelId, googleAdsConversion } from "../lib/site";
+import { metaPixelId, googleAds } from "../lib/site";
 ---
 {/* Nothing about advertising loads until someone says yes. The banner is the gate,
     and it renders for everyone: the script below hides it again if a choice is
@@ -19,7 +19,7 @@ import { metaPixelId, googleAdsConversion } from "../lib/site";
   </div>
 </div>
 
-<script is:inline define:vars={{ pixelId: metaPixelId, googleAds: googleAdsConversion }}>
+<script is:inline define:vars={{ pixelId: metaPixelId, googleAds }}>
   (() => {
     // The first key covered Meta only. Google was added later, so an old "yes"
     // is asked again; an old "no" still stands.
@@ -67,7 +67,7 @@ import { metaPixelId, googleAdsConversion } from "../lib/site";
     // Google Ads, for counting bookings that came from an advert. No remarketing,
     // so ad personalisation stays denied.
     const loadGoogle = () => {
-      if (!googleAds || window.gtag) return;
+      if (!googleAds.Purchase || window.gtag) return;
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       window.gtag("consent", "default", {
@@ -77,7 +77,7 @@ import { metaPixelId, googleAdsConversion } from "../lib/site";
         analytics_storage: "denied",
       });
       window.gtag("js", new Date());
-      const id = googleAds.split("/")[0];
+      const id = googleAds.Purchase.split("/")[0];
       window.gtag("config", id);
       const tag = document.createElement("script");
       tag.async = true;
@@ -85,11 +85,13 @@ import { metaPixelId, googleAdsConversion } from "../lib/site";
       document.head.append(tag);
     };
 
+    // Booking steps go to Google Ads only; Meta gets its own standard events.
+    const GOOGLE_ONLY = ["DateChosen", "PaymentStep"];
     const send = (name, params) => {
-      window.fbq("track", name, params);
-      if (googleAds && name === "Purchase") {
+      if (!GOOGLE_ONLY.includes(name)) window.fbq("track", name, params);
+      if (googleAds[name]) {
         window.gtag("event", "conversion", {
-          send_to: googleAds,
+          send_to: googleAds[name],
           value: params.value,
           currency: params.currency,
           transaction_id: params.order_id,
