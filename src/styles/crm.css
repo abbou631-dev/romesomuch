@@ -692,3 +692,13 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .op-flag.extra, .op-flag-key { font-weight: 800; font-size: 13px; color: var(--green); }
 .op-flag-key { margin-right: 4px; }
 .op-note.mute-note { color: var(--mute); }
+.op-week-intro { margin: 0 0 12px; font-size: 13px; }
+.op-week { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; padding: 12px 0; border-top: 1px solid var(--hair); }
+.op-week fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.op-week legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.op-week legend small { font-weight: 500; color: var(--mute); }
+.op-weekday { position: relative; cursor: pointer; }
+.op-weekday input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.op-weekday span { display: block; border: 1px solid var(--hair); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; color: var(--mute); }
+.op-weekday input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.op-weekday input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }

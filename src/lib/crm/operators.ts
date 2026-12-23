@@ -1,7 +1,7 @@
 // The tour operators' calendar (/operatori/): a month of their experiences
 // with a dot per booking, closed days and days with their own start times.
 // Tapping a day opens it: the bookings, close or reopen, change the times.
-// Below, the list of bookings. API: /api/operatori (server/operators.js).
+// Below, the weekdays that repeat every week and the list of bookings. API: /api/operatori (server/operators.js).
 
 import { type Row, apiFor, say, esc, eur, day, today, addMonths, month as monthName } from "./ui";
 
@@ -176,6 +176,37 @@ function dayPanel() {
   return `<section class="panel op-day"><h2>${esc(longDay(picked))}</h2>${blocks.join("") || '<p class="mute">Niente.</p>'}</section>`;
 }
 
+// The weekdays each experience runs, every week. Tapping a day only marks it;
+// "Salva" applies them all together.
+const DAYS = [["1", "Lun"], ["2", "Mar"], ["3", "Mer"], ["4", "Gio"], ["5", "Ven"], ["6", "Sab"], ["0", "Dom"]];
+const DAY_NAMES = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+function weekPanel() {
+  const tours = me.tours.filter((t: Row) => mine(t.slug));
+  return `<section class="panel"><h2>Giorni fissi della settimana</h2>
+    <p class="mute op-week-intro">I giorni in cui l'esperienza si fa ogni settimana, senza scadenza. Tocca i giorni e salva: valgono da subito sul sito${tours.some((t: Row) => !t.free_time) ? ", agli orari di sempre" : ""}.</p>
+    ${tours.map((t: Row) => `<form class="op-week" data-week="${esc(t.slug)}">
+      <fieldset><legend><i class="op-dot" style="background:${color(t.slug)}"></i>${esc(t.title)}${t.free_time ? "" : ` <small>${esc(t.times.join(" · "))}</small>`}</legend>
+        <div class="op-chips">${DAYS.map(([k, l]) => `<label class="op-weekday"><input type="checkbox" name="d" value="${k}" aria-label="${DAY_NAMES[Number(k)]}"${t.weekdays.includes(k) ? " checked" : ""} /><span>${l}</span></label>`).join("")}</div>
+      </fieldset>
+      <button class="btn primary" type="submit">Salva i giorni</button>
+    </form>`).join("")}
+    <small class="mute">Per un giorno solo, aprilo o chiudilo dal calendario. I giorni che hai già chiuso restano chiusi.</small>
+  </section>`;
+}
+
+async function saveWeek(t: Row, weekdays: string) {
+  const removed = [...t.weekdays].filter((d) => !weekdays.includes(d));
+  if (removed.length) {
+    const upcoming = await api<Row[]>("bookings?scope=upcoming");
+    const here = upcoming.filter((b) => b.slug === t.slug && removed.includes(String(weekday(b.date))));
+    const warn = here.length ? `\n\nAttenzione: in quei giorni ${here.length === 1 ? "c'è già 1 prenotazione" : `ci sono già ${here.length} prenotazioni`} (${here.slice(0, 5).map((b) => `${day(b.date)} ${b.name}`).join(", ")}${here.length > 5 ? "…" : ""}): ${here.length === 1 ? "resta valida, il cliente viene" : "restano valide, i clienti vengono"} comunque.` : "";
+    if (!confirm(`${t.title}: togliere ${removed.map((d) => DAY_NAMES[Number(d)]).join(", ")} da ogni settimana? Si chiudono anche i singoli giorni con orari cambiati.${warn}`)) return;
+  }
+  await act(async () => {
+    t.weekdays = (await api<Row>("weekdays", { method: "PUT", data: { slug: t.slug, weekdays } })).weekdays;
+  }, "Giorni fissi salvati: valgono ogni settimana");
+}
+
 function closeRange() {
   const tours = me.tours.filter((t: Row) => mine(t.slug));
   return `<section class="panel"><h2>Chiudi più giorni</h2>
@@ -210,7 +241,7 @@ function draw() {
       `<button type="button" data-tour="${esc(t.slug)}" class="${t.slug === slug ? "on" : ""}"><i class="op-dot" style="background:${color(t.slug)}"></i>${esc(t.title)}</button>`).join("")}</nav>`
     : "";
   view.innerHTML = `<div class="head"><div><h1>Calendario</h1><p class="sub">Le modifiche valgono subito sul sito. Accesso valido fino al ${esc(day(me.access_until))}.</p></div></div>
-    ${me.tours.length ? `${tabs}<div class="op-layout">${calendar()}${dayPanel()}</div>${closeRange()}${listPanel()}` : '<p class="empty">Non hai ancora esperienze assegnate: scrivi a RomeSoMuch.</p>'}`;
+    ${me.tours.length ? `${tabs}<div class="op-layout">${calendar()}${dayPanel()}</div>${weekPanel()}${closeRange()}${listPanel()}` : '<p class="empty">Non hai ancora esperienze assegnate: scrivi a RomeSoMuch.</p>'}`;
 }
 
 async function loadMonth() {
@@ -289,6 +320,13 @@ view.addEventListener("submit", (event) => {
     if (times.includes(time)) { say(`Le ${time} ci sono già`, true); return; }
     addingTo = "";
     saveTimes(s, [...times, time], `Aggiunto l'orario delle ${time} per questo giorno`);
+  } else if (f.dataset.week) {
+    event.preventDefault();
+    const t = tourOf(f.dataset.week);
+    const weekdays = new FormData(f).getAll("d").map(String).sort().join("");
+    if (!weekdays) { say("Scegli almeno un giorno", true); return; }
+    if (weekdays === t.weekdays) { say("Nessun giorno cambiato"); return; }
+    saveWeek(t, weekdays).catch((error) => say((error as Error).message, true));
   } else if ("range" in f.dataset) {
     event.preventDefault();
     const v = (name: string) => (f.elements.namedItem(name) as HTMLInputElement).value;

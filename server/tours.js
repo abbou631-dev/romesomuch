@@ -552,6 +552,27 @@ function tiersValue(raw, label = "Prezzi per persone") {
   return JSON.stringify(tiers);
 }
 
+// The weekly schedule as stored in tours.weekdays: "2345", 0 = Sunday.
+export function weekdaysValue(raw) {
+  const days = [...new Set(String(raw ?? "").replace(/\D/g, ""))].filter((d) => d <= "6").sort().join("");
+  if (!days) throw new Invalid("Scegli almeno un giorno.");
+  return days;
+}
+
+// What a new weekly schedule does to the single days from today on that have
+// their own times (tour_day_times). On a weekday taken off, the row would keep
+// the day open as an extra day: it goes. On a weekday added, a day opened
+// before with the usual times is now a normal day; other times stay.
+export function weekdayCleanup(env, tour, weekdays, times = tour.times) {
+  const drop = (days, only) => [...days].map((d) => env.CRM_DB.prepare(
+    `DELETE FROM tour_day_times WHERE slug = ? AND date >= ? AND strftime('%w', date) = ?${only ? " AND times = ?" : ""}`,
+  ).bind(tour.slug, today(), d, ...(only ? [only] : [])));
+  return [
+    ...drop([...tour.weekdays].filter((d) => !weekdays.includes(d))),
+    ...drop([...weekdays].filter((d) => !tour.weekdays.includes(d)), JSON.stringify([...times].sort())),
+  ];
+}
+
 function tourValues(body) {
   const out = {};
   for (const [key, type] of Object.entries(TOUR_FIELDS)) {
@@ -571,8 +592,7 @@ function tourValues(body) {
   if ("partial_refund_pct" in out && out.partial_refund_pct > 99) throw new Invalid("Il rimborso parziale va da 0 a 99%.");
   for (const k of ["capacity", "max_guests"]) if (k in out && out[k] < 1) throw new Invalid(`${k}: almeno 1.`);
   if ("weekdays" in out) {
-    out.weekdays = [...new Set(String(out.weekdays ?? "").replace(/\D/g, ""))].filter((d) => d <= "6").sort().join("");
-    if (!out.weekdays) throw new Invalid("Scegli almeno un giorno.");
+    out.weekdays = weekdaysValue(out.weekdays);
   }
   if ("price_tiers" in body) out.price_tiers = tiersValue(body.price_tiers);
   if ("deposit_tiers" in body) out.deposit_tiers = tiersValue(body.deposit_tiers, "Deposito per persone");
@@ -920,7 +940,10 @@ export async function crmApi(request, env, path) {
       const v = tourValues(await request.json());
       const keys = Object.keys(v);
       if (keys.length) {
-        await db.prepare(`UPDATE tours SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE slug = ?`).bind(...keys.map((k) => v[k]), key).run();
+        await db.batch([
+          db.prepare(`UPDATE tours SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE slug = ?`).bind(...keys.map((k) => v[k]), key),
+          ...(v.weekdays ? weekdayCleanup(env, tour, v.weekdays, v.times ? JSON.parse(v.times) : tour.times) : []),
+        ]);
       }
       return json(parseTour(await db.prepare("SELECT * FROM tours WHERE slug = ?").bind(key).first()));
     }

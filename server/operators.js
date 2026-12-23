@@ -2,14 +2,14 @@
 // experience. The owner adds them in CRM Tour → Operatori with their email and
 // experiences; they sign in at /operatori/ with an emailed link, no password,
 // until `access_until` (6 months by default, renewable). There they see a
-// calendar of their experiences with the bookings, close days and change the
-// start times of single days; the site's booking box reads the same tables
+// calendar of their experiences with the bookings, choose the weekdays they
+// work, close days and change the start times of single days; the site's booking box reads the same tables
 // (tour_closures, tour_day_times), so changes are live at once.
 
 import { Invalid, json, redirect, today, setCookie, sign, verify, readCookie, throttled, failed } from "./common.js";
 import { mail, randomToken, sha256 } from "./access.js";
 import { ownerSignedIn } from "./sessions.js";
-import { HOLD, TIME, isDate, getTour, freeTime, closingDays, closeDays, weekday } from "./tours.js";
+import { HOLD, TIME, isDate, getTour, freeTime, closingDays, closeDays, weekday, weekdaysValue, weekdayCleanup } from "./tours.js";
 
 export const OPERATOR_COOKIE = "rsm_op";
 // Set by the CRM's "Vedi come operatore": the owner sees one operator's
@@ -109,6 +109,9 @@ const forOperator = ({ total_cents, paid_cents, gift_cents, extras, ...b }) => (
   // A request waiting for the owner has nothing paid yet: no balance to show.
   to_collect: b.status === "confirmed" ? Math.max(0, total_cents - paid_cents - (gift_cents ?? 0)) : null,
 });
+const DAY_NAMES = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+// Monday first, as people read a week.
+const daysText = (w) => [..."1234560"].filter((d) => w.includes(d)).map((d) => DAY_NAMES[d]).join(", ");
 const inList = (list) => list.map(() => "?").join(", ") || "NULL";
 
 async function tourOf(env, op, slug) {
@@ -200,6 +203,24 @@ export async function operatorApi(request, env, path, op) {
     return json({ ok: true });
   }
 
+  // The weekdays the experience runs, every week (tours.weekdays, the same
+  // field the owner edits). Bookings on a weekday taken off stay valid.
+  if (what === "weekdays" && method === "PUT") {
+    const body = await request.json();
+    const tour = await tourOf(env, op, String(body.slug));
+    const weekdays = weekdaysValue(body.weekdays);
+    if (weekdays === tour.weekdays) return json({ ok: true, weekdays, kept: 0 });
+    const removed = [...tour.weekdays].filter((d) => !weekdays.includes(d));
+    const { results: busy } = await db.prepare(`SELECT date, time, name, guests, code FROM tour_bookings
+      WHERE slug = ? AND date >= ? AND strftime('%w', date) IN (${inList(removed)}) AND ${HOLD} ORDER BY date, time`).bind(tour.slug, today(), ...removed).all();
+    await db.batch([
+      db.prepare("UPDATE tours SET weekdays = ? WHERE slug = ?").bind(weekdays, tour.slug),
+      ...weekdayCleanup(env, tour, weekdays),
+    ]);
+    await tell(env, op, tour, `Giorni fissi della settimana: ${daysText(weekdays)} (prima: ${daysText(tour.weekdays)}).${keptText(busy)}`);
+    return json({ ok: true, weekdays, kept: busy.length });
+  }
+
   // The start times of one day. On a working day the usual ones again drop
   // the row; on a day off (Sunday for a weekday class…) the row opens the
   // day: an extra day, sold on the site like any other.
@@ -287,7 +308,7 @@ const setTours = (env, id, slugs) => [
   env.CRM_DB.prepare("DELETE FROM tour_operator_tours WHERE operator_id = ?").bind(id),
   ...slugs.map((s) => env.CRM_DB.prepare("INSERT INTO tour_operator_tours (operator_id, slug) VALUES (?, ?)").bind(id, s)),
 ];
-const INVITE = "RomeSoMuch ti ha dato accesso al calendario delle esperienze che gestisci: vedi le prenotazioni, chiudi i giorni in cui non lavori e cambi gli orari di partenza. Le modifiche valgono subito sul sito.";
+const INVITE = "RomeSoMuch ti ha dato accesso al calendario delle esperienze che gestisci: vedi le prenotazioni, scegli i giorni fissi della settimana, chiudi i giorni in cui non lavori e cambi gli orari di partenza. Le modifiche valgono subito sul sito.";
 
 export async function operatorsAdmin(request, env, path) {
   const origin = new URL(request.url).origin;
