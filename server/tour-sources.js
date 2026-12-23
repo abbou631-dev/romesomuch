@@ -5,7 +5,7 @@
 // utm_source of the first page of the visit. The AI assistants come first.
 export const VISITS = {
   chatgpt: "ChatGPT", perplexity: "Perplexity", gemini: "Gemini", copilot: "Copilot", claude: "Claude",
-  google: "Google", bing: "Bing", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook",
+  googleads: "Google Ads", google: "Google", bing: "Bing", instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook",
   whatsapp: "WhatsApp", youtube: "YouTube", other: "Altro sito", direct: "Diretto",
 };
 export const AI_VISITS = ["chatgpt", "perplexity", "gemini", "copilot", "claude"];

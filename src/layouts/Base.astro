@@ -93,8 +93,12 @@ const identity = Astro.url.pathname === "/" && JSON.stringify([
       // No cookie, no id: one word and the landing path. Keys: VISITS in
       // server/tour-sources.js.
       try {
-        if (!sessionStorage.getItem("rsm-visit")) {
-          const utm = (new URLSearchParams(location.search).get("utm_source") || "").toLowerCase();
+        // Google adds one of these to the link of a paid click. Only the fact is
+        // kept, not the value, and it wins over an earlier source.
+        const query = new URLSearchParams(location.search);
+        const paid = ["gclid", "gbraid", "wbraid"].some((k) => query.has(k));
+        if (paid || !sessionStorage.getItem("rsm-visit")) {
+          const utm = (query.get("utm_source") || "").toLowerCase();
           let host = "";
           try { host = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : ""; } catch {}
           if (host === location.hostname.replace(/^www\./, "")) host = "";
@@ -106,7 +110,7 @@ const identity = Astro.url.pathname === "/" && JSON.stringify([
             ["whatsapp", /whatsapp|wa\.me/], ["youtube", /youtube|youtu\.be/],
           ];
           const hit = rules.find(([, re]) => re.test(s));
-          const key = hit ? hit[0] : s.trim() ? "other" : "direct";
+          const key = paid ? "googleads" : hit ? hit[0] : s.trim() ? "other" : "direct";
           sessionStorage.setItem("rsm-visit", key + "|" + location.pathname.slice(0, 200));
         }
       } catch {}
