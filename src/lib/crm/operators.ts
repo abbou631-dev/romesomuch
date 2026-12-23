@@ -183,8 +183,10 @@ function listPanel() {
   return `<section class="panel"><div class="panel-head"><h2>Prenotazioni</h2></div>
     <nav class="months" aria-label="Elenco">${[["upcoming", "Prossime"], ["past", "Passate"]].map(([k, l]) =>
       `<button type="button" data-scope="${k}" class="${k === scope ? "on" : ""}">${l}</button>`).join("")}</nav>
-    ${rows.length ? [...byDay].map(([date, items]) => `<h3 class="op-list-day">${esc(day(date))} · ${esc(longDay(date).split(" ")[0])}</h3>
-      <ul class="op-bookings">${items.map((b) => bookingLine(b, me.tours.length > 1 && !slug)).join("")}</ul>`).join("")
+    ${rows.length ? [...byDay].map(([date, items]) => `<div class="op-day-group">
+      <h3 class="op-list-day">${esc(longDay(date))}<small>${items.length} ${items.length === 1 ? "prenotazione" : "prenotazioni"} · ${items.reduce((a, b) => a + b.guests, 0)} ospiti</small></h3>
+      <ul class="op-bookings">${items.map((b) => bookingLine(b, me.tours.length > 1 && !slug)).join("")}</ul>
+    </div>`).join("")
       : `<p class="empty">${scope === "upcoming" ? "Nessuna prenotazione in arrivo." : "Nessuna prenotazione passata."}</p>`}
   </section>`;
 }

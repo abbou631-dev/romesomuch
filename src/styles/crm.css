@@ -676,7 +676,10 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .op-add { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
 .op-add label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mute); font-weight: 600; }
 .op-add input { font-size: 16px; padding: 8px 10px; }
-.op-list-day { font-size: 13px; margin: 14px 0 0; text-transform: capitalize; }
+.op-day-group { background: #f3f3f1; border-radius: 12px; padding: 12px 14px 4px; margin-top: 12px; }
+.op-day-group .op-booking { border-top-color: rgba(17, 17, 17, 0.08); }
+.op-list-day { font-size: 14px; margin: 0 0 2px; text-transform: capitalize; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
+.op-list-day small { font-size: 12px; font-weight: 600; color: var(--mute); text-transform: none; }
 @media (max-width: 600px) {
   .op-cell { min-height: 48px; padding: 4px; }
   .op-dots .op-dot { width: 6px; height: 6px; }
