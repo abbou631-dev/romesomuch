@@ -1,0 +1,19 @@
+---
+// The tour operators' calendar: their experiences, the bookings as dots,
+// closed days and the start times of single days. Filled by
+// src/lib/crm/operators.ts from /api/operatori (server/operators.js).
+import Shell from "../../components/private/Shell.astro";
+import logo from "../../assets/logo.svg";
+---
+<Shell title="Calendario operatori · RomeSoMuch" bodyClass="portal">
+  <header class="portal-bar">
+    <div class="who"><img class="logo" src={logo.src} alt="RomeSoMuch" /><span id="who"></span></div>
+    <form method="post" action="/api/operatori/logout"><button type="submit" class="link">Esci</button></form>
+  </header>
+  <main id="view" aria-live="polite"></main>
+  <div id="toast" role="status"></div>
+  <script>
+    import { start } from "../../lib/crm/operators";
+    start();
+  </script>
+</Shell>

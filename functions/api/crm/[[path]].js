@@ -11,6 +11,7 @@ import { STAFF_COOKIE, VIEW_COOKIE, staffSession } from "../../../server/session
 import { connections, refresh, tiktokAuthorizeUrl, tiktokExchange } from "../../../server/platforms.js";
 import { upload, download, removeFiles } from "../../../server/files.js";
 import { crmApi as toursApi } from "../../../server/tours.js";
+import { operatorsAdmin } from "../../../server/operators.js";
 import { crmApi as botApi } from "../../../server/bot.js";
 import { advanceAll, blogApi } from "../../../server/blog.js";
 
@@ -520,6 +521,8 @@ async function api(request, env, path, session) {
   const id = idText ? Number(idText) : null;
   // The Tour section (/crm/tour/): bookings and settings, owner only (the
   // team never gets here, see TEAM_CAN).
+  // Tour → Operatori: who runs which experience, and their calendar access.
+  if (table === "tours" && path[1] === "operators") return operatorsAdmin(request, env, path);
   if (table === "tours") return toursApi(request, env, path);
   // Tour → Lead e Bot: the WhatsApp leads and the bot, owner only too.
   if (table === "bot") return botApi(request, env, path);
