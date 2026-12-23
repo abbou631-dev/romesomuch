@@ -682,3 +682,7 @@ tr.open-row:hover .row-open { text-decoration: underline; }
   .op-dots .op-dot { width: 6px; height: 6px; }
   .op-shut { font-size: 8px; }
 }
+.op-chip.closed { border-style: dashed; color: var(--mute); background: repeating-linear-gradient(135deg, #f7f7f7 0 6px, #eeeeee 6px 12px); }
+.op-chip.closed.on { color: var(--paper); background: var(--mute); border-style: solid; border-color: var(--mute); }
+.op-chip em { font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--red); }
+.op-chip.on em { color: var(--cream); }

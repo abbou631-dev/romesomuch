@@ -89,20 +89,31 @@ function calendar() {
 
 // The start times of the picked day as buttons: tap one to remove it (only
 // that day), "Aggiungi orario" to add one. Each change is saved at once.
+// A booked time can be closed too: the guests still come, nobody else can
+// book it. It stays on screen as "chiuso" with its bookings, to reopen.
+const who = (list: Row[]) => list.map((b) => `${esc(b.name)} (${b.guests} ${b.guests === 1 ? "ospite" : "ospiti"})`).join(", ");
 function timesEditor(t: Row, bookings: Row[], own?: string[]) {
   const times = timesOf(t, picked);
   const chosen = chosenTime.startsWith(`${t.slug}|`) ? chosenTime.split("|")[1] : "";
-  const booked = (time: string) => bookings.filter((b) => b.time === time).length;
-  const chips = times.map((time: string) =>
-    `<button type="button" class="op-chip${time === chosen ? " on" : ""}" data-pick-time="${esc(t.slug)}|${esc(time)}" aria-pressed="${time === chosen}">
-      ${esc(time)}${booked(time) ? `<small>${booked(time)} pren.</small>` : ""}</button>`).join("");
+  const at = (time: string) => bookings.filter((b) => b.time === time);
+  const shown = [...new Set([...times, ...bookings.map((b) => b.time).filter((x) => /^\d{2}:\d{2}$/.test(x))])].sort();
+  const chips = shown.map((time: string) => {
+    const open = times.includes(time);
+    return `<button type="button" class="op-chip${time === chosen ? " on" : ""}${open ? "" : " closed"}" data-pick-time="${esc(t.slug)}|${esc(time)}" aria-pressed="${time === chosen}">
+      ${esc(time)}${open ? "" : "<em>chiuso</em>"}${at(time).length ? `<small>${at(time).length} pren.</small>` : ""}</button>`;
+  }).join("");
   let below = "";
-  if (chosen) {
-    below = booked(chosen)
-      ? `<p class="op-note">Alle ${esc(chosen)} c'è una prenotazione: questo orario non si può togliere da qui. Scrivi a RomeSoMuch.</p>`
-      : times.length === 1
-        ? `<p class="op-note">È l'unico orario di questo giorno: per non lavorare usa «Chiudi il giorno».</p>`
-        : `<button type="button" class="btn danger" data-remove-time="${esc(t.slug)}|${esc(chosen)}">Rimuovi questo orario per questo giorno</button>`;
+  if (chosen && !times.includes(chosen)) {
+    below = `<p class="op-note">Alle ${esc(chosen)} ${at(chosen).length === 1 ? "c'è" : "ci sono"} ${who(at(chosen))}: ${at(chosen).length === 1 ? "la prenotazione resta valida" : "le prenotazioni restano valide"}. L'orario è chiuso: nessun altro può prenotarlo sul sito.</p>
+      <button type="button" class="btn" data-reopen-time="${esc(t.slug)}|${esc(chosen)}">Riapri questo orario per questo giorno</button>`;
+  } else if (chosen) {
+    const here = at(chosen);
+    const remove = `<button type="button" class="btn danger" data-remove-time="${esc(t.slug)}|${esc(chosen)}">${here.length ? "Chiudi" : "Rimuovi"} questo orario per questo giorno</button>`;
+    below = times.length === 1
+      ? `<p class="op-note">È l'unico orario aperto di questo giorno: per non lavorare usa «Chiudi il giorno».</p>`
+      : here.length
+        ? `<p class="op-note">Attenzione: alle ${esc(chosen)} ${here.length === 1 ? "c'è già" : "ci sono già"} ${who(here)}. Se chiudi l'orario ${here.length === 1 ? "la prenotazione resta valida" : "le prenotazioni restano valide"}, ma nessun altro potrà prenotarlo sul sito.</p>${remove}`
+        : remove;
   } else if (addingTo === t.slug) {
     below = `<form class="op-add" data-add-time="${esc(t.slug)}">
       <label>Nuovo orario<input type="time" name="time" step="300" required /></label>
@@ -113,7 +124,7 @@ function timesEditor(t: Row, bookings: Row[], own?: string[]) {
     below = `<button type="button" class="btn" data-adding="${esc(t.slug)}">+ Aggiungi orario</button>`;
   }
   return `<div class="op-times">
-    <span class="op-times-label">Orari di partenza di questo giorno <small>(tocca un orario per toglierlo)</small></span>
+    <span class="op-times-label">Orari di partenza di questo giorno <small>(tocca un orario per chiuderlo o riaprirlo)</small></span>
     <div class="op-chips">${chips}</div>
     ${below}
     ${own ? `<button type="button" class="link" data-usual="${esc(t.slug)}">Torna agli orari di sempre (${esc(t.times.join(", "))})</button>` : ""}
@@ -161,7 +172,7 @@ function closeRange() {
       <label>Fino al<input type="date" name="to" min="${today()}" /></label>
       <button class="btn" type="submit">Chiudi</button>
     </form>
-    <small class="mute">Ferie, festività, lavori: nessuno potrà prenotare quei giorni sul sito. I giorni con prenotazioni restano aperti: per quelli scrivi a RomeSoMuch.</small>
+    <small class="mute">Ferie, festività, lavori: nessuno potrà prenotare quei giorni sul sito. Se in quei giorni c'è già qualcuno, la sua prenotazione resta valida.</small>
   </section>`;
 }
 
@@ -216,7 +227,9 @@ view.addEventListener("click", async (event) => {
     else if (d.scope) { scope = d.scope; await loadList(); draw(); }
     else if (d.close) {
       const t = tourOf(d.close);
-      if (confirm(`Chiudere ${t.title} ${longDay(picked)}? Nessuno potrà prenotarlo sul sito.`)) {
+      const here = cal.bookings.filter((b: Row) => b.slug === d.close && b.date === picked);
+      const warn = here.length ? `\n\nAttenzione: ci sono già ${here.length} ${here.length === 1 ? "prenotazione" : "prenotazioni"} (${here.map((b: Row) => `${b.time} ${b.name}`).join(", ")}): ${here.length === 1 ? "resta valida" : "restano valide"}, i clienti vengono comunque.` : "";
+      if (confirm(`Chiudere ${t.title} ${longDay(picked)}? Nessun altro potrà prenotarlo sul sito.${warn}`)) {
         act(() => api("closures", { method: "POST", data: { slug: d.close, from: picked } }), "Giorno chiuso");
       }
     } else if (d.reopen) act(() => api(`closures/${d.reopen}/${picked}`, { method: "DELETE" }), "Giorno riaperto");
@@ -226,7 +239,13 @@ view.addEventListener("click", async (event) => {
     else if (d.removeTime) {
       const [s, time] = d.removeTime.split("|");
       chosenTime = "";
-      saveTimes(s, timesOf(tourOf(s), picked).filter((x: string) => x !== time), `Tolto l'orario delle ${time} per questo giorno`);
+      const booked = cal.bookings.some((b: Row) => b.slug === s && b.date === picked && b.time === time);
+      saveTimes(s, timesOf(tourOf(s), picked).filter((x: string) => x !== time), booked ? `Orario delle ${time} chiuso: la prenotazione resta, nessun altro può prenotare` : `Tolto l'orario delle ${time} per questo giorno`);
+    }
+    else if (d.reopenTime) {
+      const [s, time] = d.reopenTime.split("|");
+      chosenTime = "";
+      saveTimes(s, [...timesOf(tourOf(s), picked), time], `Orario delle ${time} riaperto`);
     }
     else if (d.usual) act(() => api(`day-times/${d.usual}/${picked}`, { method: "DELETE" }), "Tornati gli orari di sempre");
   } catch (error) {

@@ -28,7 +28,6 @@ const plusMonths = (date, n) => {
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
 };
 const itDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("it-IT", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
-const shortDate = (date) => new Date(`${date}T12:00:00Z`).toLocaleDateString("it-IT", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 // ---- sessions -------------------------------------------------------------------
 
@@ -119,14 +118,19 @@ async function tourOf(env, op, slug) {
   return tour;
 }
 
-// Bookings that would be left without a slot: on the given days, or (with
-// `times`) on that day at a time not in the list.
+// Bookings on a day or time the operator closes. They stay valid (the
+// guests have paid; only RomeSoMuch moves or cancels them): closing only
+// stops new sales. Listed in the owner's email so nobody is forgotten.
 async function stranded(env, slug, days, times) {
   const { results } = await env.CRM_DB.prepare(
-    `SELECT date, time FROM tour_bookings WHERE slug = ? AND date IN (${inList(days)}) AND ${HOLD} ORDER BY date, time`,
+    `SELECT date, time, name, guests, code FROM tour_bookings WHERE slug = ? AND date IN (${inList(days)}) AND ${HOLD} ORDER BY date, time`,
   ).bind(slug, ...days).all();
   return times ? results.filter((r) => !times.includes(r.time)) : results;
 }
+
+const keptText = (busy) => busy.length
+  ? `\n\nAttenzione: queste prenotazioni restano valide (il cliente viene comunque):\n${busy.map((r) => `- ${itDate(r.date)} ${r.time} · ${r.name} · ${r.guests} ospiti · ${r.code}`).join("\n")}`
+  : "";
 
 // The owner acting in a preview made the change: no email to themselves.
 const tell = (env, op, tour, what) => op.preview ? Promise.resolve(false) : mail(env, {
@@ -177,19 +181,16 @@ export async function operatorApi(request, env, path, op) {
     return json(results.map(forOperator));
   }
 
-  // Close one day or a range. Days with bookings stay open: the guests have
-  // paid, only RomeSoMuch can move or cancel them.
+  // Close one day or a range: no new bookings on the site. Bookings already
+  // there stay valid (see stranded).
   if (what === "closures" && method === "POST") {
     const body = await request.json();
     const tour = await tourOf(env, op, String(body.slug));
     const days = closingDays(body.from, body.to);
     const busy = await stranded(env, tour.slug, days);
-    if (busy.length) {
-      throw new Invalid(`Ci sono prenotazioni ${[...new Set(busy.map((r) => shortDate(r.date)))].join(", ")}: quei giorni non si possono chiudere da qui. Scrivi a RomeSoMuch.`);
-    }
     await closeDays(env, tour.slug, days);
-    await tell(env, op, tour, days.length === 1 ? `Chiuso ${itDate(days[0])}.` : `Chiusi i giorni dal ${itDate(days[0])} al ${itDate(days.at(-1))}.`);
-    return json({ ok: true, closed: days.length });
+    await tell(env, op, tour, `${days.length === 1 ? `Chiuso ${itDate(days[0])}.` : `Chiusi i giorni dal ${itDate(days[0])} al ${itDate(days.at(-1))}.`}${keptText(busy)}`);
+    return json({ ok: true, closed: days.length, kept: busy.length });
   }
   if (what === "closures" && a && b && method === "DELETE") {
     const tour = await tourOf(env, op, a);
@@ -210,23 +211,22 @@ export async function operatorApi(request, env, path, op) {
       .map((t) => t.replace(".", ":").replace(/^(\d):/, "0$1:")))].sort();
     if (!times.length) throw new Invalid("Scrivi almeno un orario. Per non lavorare quel giorno usa «Chiudi il giorno».");
     if (times.length > 24 || !times.every((t) => TIME.test(t))) throw new Invalid("Orari non validi: scrivili come 09:30, 14:00.");
+    // A booked time may be closed too: its booking stays, nobody else books it.
     const busy = await stranded(env, tour.slug, [date], times);
-    if (busy.length) throw new Invalid(`C'è una prenotazione alle ${[...new Set(busy.map((r) => r.time))].join(", ")}: tieni quell'orario o scrivi a RomeSoMuch.`);
     const usual = times.join() === [...tour.times].sort().join();
     await (usual
       ? db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, date)
       : db.prepare("INSERT INTO tour_day_times (slug, date, times) VALUES (?, ?, ?) ON CONFLICT (slug, date) DO UPDATE SET times = excluded.times")
         .bind(tour.slug, date, JSON.stringify(times))).run();
-    await tell(env, op, tour, `${itDate(date)}: orari ${times.join(", ")}${usual ? " (quelli di sempre)" : ` invece di ${tour.times.join(", ")}`}.`);
-    return json({ ok: true, times });
+    await tell(env, op, tour, `${itDate(date)}: orari ${times.join(", ")}${usual ? " (quelli di sempre)" : ` invece di ${tour.times.join(", ")}`}.${keptText(busy)}`);
+    return json({ ok: true, times, kept: busy.length });
   }
   if (what === "day-times" && a && b && method === "DELETE") {
     const tour = await tourOf(env, op, a);
     if (!isDate(b) || b < today()) throw new Invalid("Data non valida.");
     const busy = await stranded(env, tour.slug, [b], tour.times);
-    if (busy.length) throw new Invalid(`C'è una prenotazione alle ${[...new Set(busy.map((r) => r.time))].join(", ")}, che non è un orario di sempre: scrivi a RomeSoMuch.`);
     await db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, b).run();
-    await tell(env, op, tour, `${itDate(b)}: tornati gli orari di sempre (${tour.times.join(", ")}).`);
+    await tell(env, op, tour, `${itDate(b)}: tornati gli orari di sempre (${tour.times.join(", ")}).${keptText(busy)}`);
     return json({ ok: true });
   }
   return json({ error: "Non trovato." }, 404);
