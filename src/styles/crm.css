@@ -664,9 +664,18 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .op-who a { color: inherit; }
 .op-collect { color: var(--green); }
 .op-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 8px; }
-.op-times { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; width: 100%; }
-.op-times label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mute); font-weight: 600; flex: 1 1 200px; }
-.op-times input { font-size: 16px; padding: 8px 10px; }
+.op-times { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
+.op-times-label { font-size: 12px; color: var(--mute); font-weight: 600; }
+.op-times-label small { font-weight: 500; }
+.op-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.op-chip { font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 7px 16px; cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; }
+.op-chip small { font-weight: 600; font-size: 11px; color: var(--green); }
+.op-chip.on { background: var(--ink); color: var(--paper); }
+.op-chip.on small { color: var(--cream); }
+.op-note { margin: 0; font-size: 13px; color: var(--amber); }
+.op-add { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+.op-add label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mute); font-weight: 600; }
+.op-add input { font-size: 16px; padding: 8px 10px; }
 .op-list-day { font-size: 13px; margin: 14px 0 0; text-transform: capitalize; }
 @media (max-width: 600px) {
   .op-cell { min-height: 48px; padding: 4px; }

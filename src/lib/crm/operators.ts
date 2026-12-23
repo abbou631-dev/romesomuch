@@ -13,6 +13,8 @@ let me: Row = {};
 let slug = "";             // the experience shown; "" = all of them
 let shown = "";            // YYYY-MM
 let picked = "";           // YYYY-MM-DD
+let chosenTime = "";       // "slug|HH:MM": the start time tapped, ready to be removed
+let addingTo = "";         // slug whose "Aggiungi orario" box is open
 let scope = "upcoming";
 let cal: Row = { closures: [], day_times: [], bookings: [] };
 let list: Row[] = [];
@@ -85,6 +87,42 @@ function calendar() {
   </div>`;
 }
 
+// The start times of the picked day as buttons: tap one to remove it (only
+// that day), "Aggiungi orario" to add one. Each change is saved at once.
+function timesEditor(t: Row, bookings: Row[], own?: string[]) {
+  const times = timesOf(t, picked);
+  const chosen = chosenTime.startsWith(`${t.slug}|`) ? chosenTime.split("|")[1] : "";
+  const booked = (time: string) => bookings.filter((b) => b.time === time).length;
+  const chips = times.map((time: string) =>
+    `<button type="button" class="op-chip${time === chosen ? " on" : ""}" data-pick-time="${esc(t.slug)}|${esc(time)}" aria-pressed="${time === chosen}">
+      ${esc(time)}${booked(time) ? `<small>${booked(time)} pren.</small>` : ""}</button>`).join("");
+  let below = "";
+  if (chosen) {
+    below = booked(chosen)
+      ? `<p class="op-note">Alle ${esc(chosen)} c'è una prenotazione: questo orario non si può togliere da qui. Scrivi a RomeSoMuch.</p>`
+      : times.length === 1
+        ? `<p class="op-note">È l'unico orario di questo giorno: per non lavorare usa «Chiudi il giorno».</p>`
+        : `<button type="button" class="btn danger" data-remove-time="${esc(t.slug)}|${esc(chosen)}">Rimuovi questo orario per questo giorno</button>`;
+  } else if (addingTo === t.slug) {
+    below = `<form class="op-add" data-add-time="${esc(t.slug)}">
+      <label>Nuovo orario<input type="time" name="time" step="300" required /></label>
+      <button class="btn primary" type="submit">Aggiungi</button>
+      <button type="button" class="link" data-cancel-add>Annulla</button>
+    </form>`;
+  } else {
+    below = `<button type="button" class="btn" data-adding="${esc(t.slug)}">+ Aggiungi orario</button>`;
+  }
+  return `<div class="op-times">
+    <span class="op-times-label">Orari di partenza di questo giorno <small>(tocca un orario per toglierlo)</small></span>
+    <div class="op-chips">${chips}</div>
+    ${below}
+    ${own ? `<button type="button" class="link" data-usual="${esc(t.slug)}">Torna agli orari di sempre (${esc(t.times.join(", "))})</button>` : ""}
+  </div>`;
+}
+
+const saveTimes = (s: string, times: string[], done: string) =>
+  act(() => api("day-times", { method: "PUT", data: { slug: s, date: picked, times } }), done);
+
 // The picked day: one block per experience that day.
 function dayPanel() {
   if (!picked) return `<section class="panel op-day"><p class="mute">Tocca un giorno per vedere le prenotazioni, chiuderlo o cambiare gli orari.</p></section>`;
@@ -101,13 +139,7 @@ function dayPanel() {
       actions = shut
         ? `<button type="button" class="btn" data-reopen="${esc(t.slug)}">Riapri il giorno</button>`
         : `<button type="button" class="btn" data-close="${esc(t.slug)}">Chiudi il giorno</button>`;
-      if (!shut && !t.free_time) {
-        actions += `<form class="op-times" data-times="${esc(t.slug)}">
-          <label>Orari di partenza di questo giorno<input name="times" value="${esc(timesOf(t, picked).join(", "))}" placeholder="09:30, 14:00" inputmode="text" /></label>
-          <button class="btn primary" type="submit">Salva orari</button>
-          ${own ? `<button type="button" class="link" data-usual="${esc(t.slug)}">Torna agli orari di sempre (${esc(t.times.join(", "))})</button>` : ""}
-        </form>`;
-      }
+      if (!shut && !t.free_time) actions += timesEditor(t, bookings, own);
     }
     return `<div class="op-tour">
       <div class="panel-head"><h3><i class="op-dot" style="background:${color(t.slug)}"></i>${esc(t.title)}</h3>${state}</div>
@@ -175,10 +207,10 @@ async function act(work: () => Promise<unknown>, done: string) {
 
 view.addEventListener("click", async (event) => {
   const el = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
-  if (!el || (el.closest("form[data-times]") && el.type === "submit")) return;
+  if (!el || el.type === "submit") return;
   const d = el.dataset;
   try {
-    if (d.day) { picked = d.day; draw(); view.querySelector(".op-day")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+    if (d.day) { picked = d.day; chosenTime = ""; addingTo = ""; draw(); view.querySelector(".op-day")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
     else if (d.month) { shown = addMonths(shown, Number(d.month)); picked = ""; await loadMonth(); draw(); }
     else if ("tour" in d) { slug = d.tour!; draw(); }
     else if (d.scope) { scope = d.scope; await loadList(); draw(); }
@@ -188,6 +220,14 @@ view.addEventListener("click", async (event) => {
         act(() => api("closures", { method: "POST", data: { slug: d.close, from: picked } }), "Giorno chiuso");
       }
     } else if (d.reopen) act(() => api(`closures/${d.reopen}/${picked}`, { method: "DELETE" }), "Giorno riaperto");
+    else if (d.pickTime) { chosenTime = chosenTime === d.pickTime ? "" : d.pickTime; addingTo = ""; draw(); }
+    else if (d.adding) { addingTo = d.adding; chosenTime = ""; draw(); view.querySelector<HTMLInputElement>("form[data-add-time] input")?.focus(); }
+    else if ("cancelAdd" in d) { addingTo = ""; draw(); }
+    else if (d.removeTime) {
+      const [s, time] = d.removeTime.split("|");
+      chosenTime = "";
+      saveTimes(s, timesOf(tourOf(s), picked).filter((x: string) => x !== time), `Tolto l'orario delle ${time} per questo giorno`);
+    }
     else if (d.usual) act(() => api(`day-times/${d.usual}/${picked}`, { method: "DELETE" }), "Tornati gli orari di sempre");
   } catch (error) {
     say((error as Error).message, true);
@@ -196,10 +236,14 @@ view.addEventListener("click", async (event) => {
 
 view.addEventListener("submit", (event) => {
   const f = event.target as HTMLFormElement;
-  if (f.dataset.times) {
+  if (f.dataset.addTime) {
     event.preventDefault();
-    const times = (f.elements.namedItem("times") as HTMLInputElement).value;
-    act(() => api("day-times", { method: "PUT", data: { slug: f.dataset.times, date: picked, times } }), "Orari salvati");
+    const s = f.dataset.addTime;
+    const time = (f.elements.namedItem("time") as HTMLInputElement).value.slice(0, 5);
+    const times = timesOf(tourOf(s), picked);
+    if (times.includes(time)) { say(`Le ${time} ci sono già`, true); return; }
+    addingTo = "";
+    saveTimes(s, [...times, time], `Aggiunto l'orario delle ${time} per questo giorno`);
   } else if ("range" in f.dataset) {
     event.preventDefault();
     const v = (name: string) => (f.elements.namedItem(name) as HTMLInputElement).value;
