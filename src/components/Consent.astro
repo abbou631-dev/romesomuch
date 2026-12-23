@@ -1,5 +1,5 @@
 ---
-import { metaPixelId } from "../lib/site";
+import { metaPixelId, googleAdsConversion } from "../lib/site";
 ---
 {/* Nothing about advertising loads until someone says yes. The banner is the gate,
     and it renders for everyone: the script below hides it again if a choice is
@@ -8,7 +8,8 @@ import { metaPixelId } from "../lib/site";
   <div class="cbar-in">
     <p>
       We use cookies to run the booking calendar, and, only if you allow it, to
-      measure and advertise this site on Facebook and Instagram.
+      advertise this site on Facebook and Instagram and to measure our adverts
+      there and on Google.
       <a href="/legal/cookies/">Cookie policy</a>
     </p>
     <div class="cbar-act">
@@ -18,16 +19,19 @@ import { metaPixelId } from "../lib/site";
   </div>
 </div>
 
-<script is:inline define:vars={{ pixelId: metaPixelId }}>
+<script is:inline define:vars={{ pixelId: metaPixelId, googleAds: googleAdsConversion }}>
   (() => {
-    const KEY = "rsm-consent";
+    // The first key covered Meta only. Google was added later, so an old "yes"
+    // is asked again; an old "no" still stands.
+    const KEY = "rsm-consent-2";
+    const OLD_KEY = "rsm-consent";
     const bar = document.getElementById("cbar");
 
     // Browsers with storage switched off must still be able to refuse, so a
     // failed read is treated as "not asked yet" rather than as consent.
     const read = () => {
       try {
-        return localStorage.getItem(KEY);
+        return localStorage.getItem(KEY) ?? (localStorage.getItem(OLD_KEY) === "no" ? "no" : null);
       } catch {
         return null;
       }
@@ -60,15 +64,49 @@ import { metaPixelId } from "../lib/site";
       return true;
     };
 
+    // Google Ads, for counting bookings that came from an advert. No remarketing,
+    // so ad personalisation stays denied.
+    const loadGoogle = () => {
+      if (!googleAds || window.gtag) return;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag("consent", "default", {
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "denied",
+        analytics_storage: "denied",
+      });
+      window.gtag("js", new Date());
+      const id = googleAds.split("/")[0];
+      window.gtag("config", id);
+      const tag = document.createElement("script");
+      tag.async = true;
+      tag.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
+      document.head.append(tag);
+    };
+
+    const send = (name, params) => {
+      window.fbq("track", name, params);
+      if (googleAds && name === "Purchase") {
+        window.gtag("event", "conversion", {
+          send_to: googleAds,
+          value: params.value,
+          currency: params.currency,
+          transaction_id: params.order_id,
+        });
+      }
+    };
+
     const start = () => {
       if (!pixelId) return;
       loadPixel();
+      loadGoogle();
       // Advanced matching goes in at init, so it applies to every later event.
       if (identity) window.fbq("init", pixelId, identity);
       else window.fbq("init", pixelId);
       window.fbq("track", "PageView");
       granted = true;
-      pending.forEach(([name, params]) => window.fbq("track", name, params));
+      pending.forEach(([name, params]) => send(name, params));
       pending = [];
     };
 
@@ -86,7 +124,7 @@ import { metaPixelId } from "../lib/site";
     // What the rest of the site calls. Both are silent without consent.
     window.rsmTrack = (name, params) => {
       if (!pixelId) return;
-      if (granted) window.fbq("track", name, params);
+      if (granted) send(name, params);
       else pending.push([name, params]);
     };
 
@@ -124,7 +162,11 @@ import { metaPixelId } from "../lib/site";
       write(value);
       bar.hidden = true;
       if (value === "yes") start();
-      else pending = [];
+      else {
+        granted = false;
+        pending = [];
+        window.gtag?.("consent", "update", { ad_storage: "denied", ad_user_data: "denied" });
+      }
     };
 
     const stored = read();

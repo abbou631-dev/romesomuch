@@ -521,7 +521,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         $("[data-donesub]").textContent = "A confirmation email is on its way with the meeting point and all the details.";
       }
       root.scrollIntoView({ behavior: "smooth", block: "start" });
-      (window as any).rsmTrack?.("Purchase", { content_type: "product", content_ids: [slug], value: order.total / 100, currency: "EUR" });
+      (window as any).rsmTrack?.("Purchase", { content_type: "product", content_ids: [slug], value: order.total / 100, currency: "EUR", order_id: order.code });
     }
 
     // Back from a payment that needed a redirect (3-D Secure, some wallets).
