@@ -23,9 +23,13 @@ const tourOf = (s: string) => me.tours.find((t: Row) => t.slug === s);
 const mine = (s: string) => !slug || s === slug;
 const weekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
 const longDay = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("it-IT", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
-const runs = (t: Row, date: string) => t.weekdays.includes(String(weekday(date)));
 const closed = (s: string, date: string) => cal.closures.some((c: Row) => c.slug === s && c.date === date);
 const ownTimes = (s: string, date: string) => cal.day_times.find((c: Row) => c.slug === s && c.date === date)?.times as string[] | undefined;
+// A day of the weekly schedule, or a day off opened on purpose (extra day:
+// it has its own times, see tour_day_times).
+const usualDay = (t: Row, date: string) => t.weekdays.includes(String(weekday(date)));
+const extraDay = (t: Row, date: string) => !usualDay(t, date) && ownTimes(t.slug, date) !== undefined;
+const runs = (t: Row, date: string) => usualDay(t, date) || extraDay(t, date);
 const timesOf = (t: Row, date: string) => ownTimes(t.slug, date) ?? t.times;
 // One colour per experience when all are shown together.
 const COLORS = ["#b8912f", "#16794a", "#1d5fbf", "#c4271b", "#7a3fb0", "#a15c00"];
@@ -59,7 +63,8 @@ function calendar() {
     const dayBookings = cal.bookings.filter((b: Row) => b.date === date && mine(b.slug));
     const working = tours.filter((t: Row) => runs(t, date));
     const shut = working.length > 0 && working.every((t: Row) => closed(t.slug, date));
-    const special = tours.some((t: Row) => ownTimes(t.slug, date));
+    const special = tours.some((t: Row) => usualDay(t, date) && ownTimes(t.slug, date));
+    const extra = tours.some((t: Row) => extraDay(t, date));
     const cls = [
       "op-cell",
       date < now ? "past" : "",
@@ -70,9 +75,9 @@ function calendar() {
     ].filter(Boolean).join(" ");
     const dots = dayBookings.slice(0, 6).map((b: Row) => `<i class="op-dot" style="background:${slug ? "var(--ink)" : color(b.slug)}"></i>`).join("");
     const more = dayBookings.length > 6 ? `<small>+${dayBookings.length - 6}</small>` : "";
-    const label = `${longDay(date)}: ${dayBookings.length} prenotazioni${shut ? ", chiuso" : ""}${special ? ", orari cambiati" : ""}`;
+    const label = `${longDay(date)}: ${dayBookings.length} prenotazioni${shut ? ", chiuso" : ""}${special ? ", orari cambiati" : ""}${extra ? ", giorno extra" : ""}`;
     cells.push(`<button type="button" class="${cls}" data-day="${date}" aria-label="${esc(label)}">
-      <span class="op-num">${d}</span>${special ? '<span class="op-flag" title="Orari cambiati">⏱</span>' : ""}${shut ? '<span class="op-shut">chiuso</span>' : ""}
+      <span class="op-num">${d}</span>${special ? '<span class="op-flag" title="Orari cambiati">⏱</span>' : extra ? '<span class="op-flag extra" title="Giorno extra">+</span>' : ""}${shut ? '<span class="op-shut">chiuso</span>' : ""}
       <span class="op-dots">${dots}${more}</span>
     </button>`);
   }
@@ -83,7 +88,7 @@ function calendar() {
       <button type="button" class="btn" data-month="1" aria-label="Mese dopo">›</button>
     </div>
     <div class="op-grid">${WEEK.map((w) => `<span class="op-wd">${w}</span>`).join("")}${cells.join("")}</div>
-    <p class="op-legend mute"><span><i class="op-dot" style="background:var(--ink)"></i> una prenotazione</span><span class="op-legend-shut">chiuso</span><span>⏱ orari cambiati</span></p>
+    <p class="op-legend mute"><span><i class="op-dot" style="background:var(--ink)"></i> una prenotazione</span><span class="op-legend-shut">chiuso</span><span>⏱ orari cambiati</span><span><b class="op-flag-key">+</b> giorno extra</span></p>
   </div>`;
 }
 
@@ -92,7 +97,7 @@ function calendar() {
 // A booked time can be closed too: the guests still come, nobody else can
 // book it. It stays on screen as "chiuso" with its bookings, to reopen.
 const who = (list: Row[]) => list.map((b) => `${esc(b.name)} (${b.guests} ${b.guests === 1 ? "ospite" : "ospiti"})`).join(", ");
-function timesEditor(t: Row, bookings: Row[], own?: string[]) {
+function timesEditor(t: Row, bookings: Row[], own?: string[], extra = false) {
   const times = timesOf(t, picked);
   const chosen = chosenTime.startsWith(`${t.slug}|`) ? chosenTime.split("|")[1] : "";
   const at = (time: string) => bookings.filter((b) => b.time === time);
@@ -127,7 +132,7 @@ function timesEditor(t: Row, bookings: Row[], own?: string[]) {
     <span class="op-times-label">Orari di partenza di questo giorno <small>(tocca un orario per chiuderlo o riaprirlo)</small></span>
     <div class="op-chips">${chips}</div>
     ${below}
-    ${own ? `<button type="button" class="link" data-usual="${esc(t.slug)}">Torna agli orari di sempre (${esc(t.times.join(", "))})</button>` : ""}
+    ${own && !extra ? `<button type="button" class="link" data-usual="${esc(t.slug)}">Torna agli orari di sempre (${esc(t.times.join(", "))})</button>` : ""}
   </div>`;
 }
 
@@ -136,25 +141,33 @@ const saveTimes = (s: string, times: string[], done: string) =>
 
 // The picked day: one block per experience that day.
 function dayPanel() {
-  if (!picked) return `<section class="panel op-day"><p class="mute">Tocca un giorno per vedere le prenotazioni, chiuderlo o cambiare gli orari.</p></section>`;
+  if (!picked) return `<section class="panel op-day"><p class="mute">Tocca un giorno per vedere le prenotazioni, chiuderlo, cambiare gli orari o aprire un giorno in cui di solito non lavori.</p></section>`;
   const past = picked < today();
   const blocks = me.tours.filter((t: Row) => mine(t.slug)).map((t: Row) => {
     const bookings = cal.bookings.filter((b: Row) => b.date === picked && b.slug === t.slug);
     const shut = closed(t.slug, picked);
     const working = runs(t, picked);
+    const extra = extraDay(t, picked);
     const own = ownTimes(t.slug, picked);
-    const state = shut ? '<span class="badge b-scaduto">Chiuso</span>' : !working ? '<span class="badge">Non è un giorno di lavoro</span>' : '<span class="badge b-attivo">Aperto</span>';
+    const state = shut ? '<span class="badge b-scaduto">Chiuso</span>'
+      : !working ? '<span class="badge">Di solito non lavori</span>'
+      : extra ? '<span class="badge b-attivo">Aperto · giorno extra</span>' : '<span class="badge b-attivo">Aperto</span>';
     const people = bookings.reduce((a: number, b: Row) => a + b.guests, 0);
     let actions = "";
-    if (!past && working) {
+    if (!past && !working) {
+      actions = `<p class="op-note mute-note">Di solito ${esc(t.title)} non si fa questo giorno. Se vuoi lavorare, aprilo: si potrà prenotare sul sito${t.free_time ? "" : " agli orari che scegli"}.</p>
+        <button type="button" class="btn primary" data-open-extra="${esc(t.slug)}">+ Apri questo giorno</button>`;
+    } else if (!past) {
       actions = shut
         ? `<button type="button" class="btn" data-reopen="${esc(t.slug)}">Riapri il giorno</button>`
-        : `<button type="button" class="btn" data-close="${esc(t.slug)}">Chiudi il giorno</button>`;
-      if (!shut && !t.free_time) actions += timesEditor(t, bookings, own);
+        : extra
+          ? `<button type="button" class="btn" data-unopen="${esc(t.slug)}">Chiudi il giorno</button>`
+          : `<button type="button" class="btn" data-close="${esc(t.slug)}">Chiudi il giorno</button>`;
+      if (!shut && !t.free_time) actions += timesEditor(t, bookings, own, extra);
     }
     return `<div class="op-tour">
       <div class="panel-head"><h3><i class="op-dot" style="background:${color(t.slug)}"></i>${esc(t.title)}</h3>${state}</div>
-      <p class="mute">${t.free_time ? "Orario scelto dal cliente" : `Orari: ${esc(timesOf(t, picked).join(" · "))}${own ? " <strong>(cambiati per questo giorno)</strong>" : ""}`}
+      <p class="mute">${t.free_time ? "Orario scelto dal cliente" : !working ? "Nessun orario" : `Orari: ${esc(timesOf(t, picked).join(" · "))}${own && !extra ? " <strong>(cambiati per questo giorno)</strong>" : ""}`}
         · ${bookings.length ? `${bookings.length} ${bookings.length === 1 ? "prenotazione" : "prenotazioni"}, ${people} ${people === 1 ? "ospite" : "ospiti"}` : "nessuna prenotazione"}</p>
       ${bookings.length ? `<ul class="op-bookings">${bookings.map((b: Row) => bookingLine(b, false)).join("")}</ul>` : ""}
       ${actions ? `<div class="op-actions">${actions}</div>` : ""}
@@ -233,6 +246,17 @@ view.addEventListener("click", async (event) => {
       const warn = here.length ? `\n\nAttenzione: ci sono già ${here.length} ${here.length === 1 ? "prenotazione" : "prenotazioni"} (${here.map((b: Row) => `${b.time} ${b.name}`).join(", ")}): ${here.length === 1 ? "resta valida" : "restano valide"}, i clienti vengono comunque.` : "";
       if (confirm(`Chiudere ${t.title} ${longDay(picked)}? Nessun altro potrà prenotarlo sul sito.${warn}`)) {
         act(() => api("closures", { method: "POST", data: { slug: d.close, from: picked } }), "Giorno chiuso");
+      }
+    } else if (d.openExtra) {
+      const t = tourOf(d.openExtra);
+      act(() => api("day-times", { method: "PUT", data: { slug: t.slug, date: picked, times: t.free_time ? [] : t.times } }),
+        t.free_time ? "Giorno aperto: ora si prenota sul sito" : "Giorno aperto con gli orari di sempre: aggiungi o togli orari qui sotto");
+    } else if (d.unopen) {
+      const t = tourOf(d.unopen);
+      const here = cal.bookings.filter((b: Row) => b.slug === d.unopen && b.date === picked);
+      const warn = here.length ? `\n\nAttenzione: ci sono già ${here.length} ${here.length === 1 ? "prenotazione" : "prenotazioni"} (${here.map((b: Row) => `${b.time} ${b.name}`).join(", ")}): ${here.length === 1 ? "resta valida" : "restano valide"}, i clienti vengono comunque.` : "";
+      if (confirm(`Chiudere ${t.title} ${longDay(picked)}? È un giorno extra: nessun altro potrà prenotarlo sul sito.${warn}`)) {
+        act(() => api(`day-times/${d.unopen}/${picked}`, { method: "DELETE" }), "Giorno chiuso");
       }
     } else if (d.reopen) act(() => api(`closures/${d.reopen}/${picked}`, { method: "DELETE" }), "Giorno riaperto");
     else if (d.pickTime) { chosenTime = chosenTime === d.pickTime ? "" : d.pickTime; addingTo = ""; draw(); }

@@ -9,7 +9,7 @@
 import { Invalid, json, redirect, today, setCookie, sign, verify, readCookie, throttled, failed } from "./common.js";
 import { mail, randomToken, sha256 } from "./access.js";
 import { ownerSignedIn } from "./sessions.js";
-import { HOLD, TIME, isDate, getTour, freeTime, closingDays, closeDays } from "./tours.js";
+import { HOLD, TIME, isDate, getTour, freeTime, closingDays, closeDays, weekday } from "./tours.js";
 
 export const OPERATOR_COOKIE = "rsm_op";
 // Set by the CRM's "Vedi come operatore": the owner sees one operator's
@@ -200,33 +200,50 @@ export async function operatorApi(request, env, path, op) {
     return json({ ok: true });
   }
 
-  // The start times of one day. The usual ones again: the row goes.
+  // The start times of one day. On a working day the usual ones again drop
+  // the row; on a day off (Sunday for a weekday class…) the row opens the
+  // day: an extra day, sold on the site like any other.
   if (what === "day-times" && method === "PUT") {
     const body = await request.json();
     const tour = await tourOf(env, op, String(body.slug));
     const date = String(body.date);
     if (!isDate(date) || date < today()) throw new Invalid("Data non valida.");
-    if (freeTime(tour)) throw new Invalid("Questa esperienza non ha orari fissi: il cliente sceglie l'orario.");
+    const working = tour.weekdays.includes(String(weekday(date)));
     const times = [...new Set([].concat(body.times ?? []).flatMap((t) => String(t).split(/[\s,;]+/)).filter(Boolean)
       .map((t) => t.replace(".", ":").replace(/^(\d):/, "0$1:")))].sort();
-    if (!times.length) throw new Invalid("Scrivi almeno un orario. Per non lavorare quel giorno usa «Chiudi il giorno».");
-    if (times.length > 24 || !times.every((t) => TIME.test(t))) throw new Invalid("Orari non validi: scrivili come 09:30, 14:00.");
+    if (freeTime(tour)) {
+      // No fixed times: only opening a day off makes sense (an empty list).
+      if (working) throw new Invalid("Questa esperienza non ha orari fissi: il cliente sceglie l'orario.");
+      times.length = 0;
+    } else {
+      if (!times.length) throw new Invalid("Scrivi almeno un orario. Per non lavorare quel giorno usa «Chiudi il giorno».");
+      if (times.length > 24 || !times.every((t) => TIME.test(t))) throw new Invalid("Orari non validi: scrivili come 09:30, 14:00.");
+    }
     // A booked time may be closed too: its booking stays, nobody else books it.
     const busy = await stranded(env, tour.slug, [date], times);
-    const usual = times.join() === [...tour.times].sort().join();
-    await (usual
-      ? db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, date)
-      : db.prepare("INSERT INTO tour_day_times (slug, date, times) VALUES (?, ?, ?) ON CONFLICT (slug, date) DO UPDATE SET times = excluded.times")
-        .bind(tour.slug, date, JSON.stringify(times))).run();
-    await tell(env, op, tour, `${itDate(date)}: orari ${times.join(", ")}${usual ? " (quelli di sempre)" : ` invece di ${tour.times.join(", ")}`}.${keptText(busy)}`);
+    const usual = working && times.join() === [...tour.times].sort().join();
+    await db.batch([
+      usual
+        ? db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, date)
+        : db.prepare("INSERT INTO tour_day_times (slug, date, times) VALUES (?, ?, ?) ON CONFLICT (slug, date) DO UPDATE SET times = excluded.times")
+          .bind(tour.slug, date, JSON.stringify(times)),
+      // Setting the day's times opens it: a closure would hide them.
+      db.prepare("DELETE FROM tour_closures WHERE slug = ? AND date = ?").bind(tour.slug, date),
+    ]);
+    const change = !working
+      ? `aperto come giorno extra${times.length ? `, orari ${times.join(", ")}` : ""}`
+      : `orari ${times.join(", ")}${usual ? " (quelli di sempre)" : ` invece di ${tour.times.join(", ")}`}`;
+    await tell(env, op, tour, `${itDate(date)}: ${change}.${keptText(busy)}`);
     return json({ ok: true, times, kept: busy.length });
   }
+  // The row goes: the usual times again, or, on a day off, the day closes.
   if (what === "day-times" && a && b && method === "DELETE") {
     const tour = await tourOf(env, op, a);
     if (!isDate(b) || b < today()) throw new Invalid("Data non valida.");
-    const busy = await stranded(env, tour.slug, [b], tour.times);
+    const working = tour.weekdays.includes(String(weekday(b)));
+    const busy = await stranded(env, tour.slug, [b], working ? tour.times : []);
     await db.prepare("DELETE FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, b).run();
-    await tell(env, op, tour, `${itDate(b)}: tornati gli orari di sempre (${tour.times.join(", ")}).${keptText(busy)}`);
+    await tell(env, op, tour, `${itDate(b)}: ${working ? `tornati gli orari di sempre (${tour.times.join(", ")})` : "giorno extra tolto, non si vende più"}.${keptText(busy)}`);
     return json({ ok: true });
   }
   return json({ error: "Non trovato." }, 404);

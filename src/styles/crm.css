@@ -689,3 +689,6 @@ tr.open-row:hover .row-open { text-decoration: underline; }
 .op-chip.closed.on { color: var(--paper); background: var(--mute); border-style: solid; border-color: var(--mute); }
 .op-chip em { font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--red); }
 .op-chip.on em { color: var(--cream); }
+.op-flag.extra, .op-flag-key { font-weight: 800; font-size: 13px; color: var(--green); }
+.op-flag-key { margin-right: 4px; }
+.op-note.mute-note { color: var(--mute); }

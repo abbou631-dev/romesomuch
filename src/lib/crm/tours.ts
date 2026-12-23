@@ -445,10 +445,10 @@ function tourView(t: Row) {
     <small class="mute">Per un giorno solo lascia vuoto "Fino al".</small>
     </section>
     ${t.day_times.length ? `<section class="panel">
-    <h2>Giorni con orari cambiati</h2>
+    <h2>Giorni con orari cambiati o aperti in più</h2>
     <div class="closures">${t.day_times.map((x: Row) =>
-      `<span class="chip">${day(x.date)}: ${x.times.map(esc).join(", ")} <button class="link" data-usual-day="${esc(t.slug)}|${x.date}" aria-label="Orari di sempre il ${day(x.date)}">✕</button></span>`).join("")}</div>
-    <small class="mute">Di solito dagli operatori nel loro calendario. ✕ rimette gli orari di sempre.</small>
+      `<span class="chip">${day(x.date)}: ${t.weekdays.includes(String(new Date(`${x.date}T12:00:00Z`).getUTCDay())) ? "" : "giorno extra "}${x.times.map(esc).join(", ")} <button class="link" data-usual-day="${esc(t.slug)}|${x.date}" aria-label="Orari di sempre il ${day(x.date)}">✕</button></span>`).join("")}</div>
+    <small class="mute">Di solito dagli operatori nel loro calendario. ✕ rimette gli orari di sempre; su un giorno extra lo chiude.</small>
     </section>` : ""}
     ${previewPanel(`tours/catalog/${t.slug}`, Boolean(t.verify), "esempio: 2 ospiti fra 7 giorni")}`;
   loadPreview();

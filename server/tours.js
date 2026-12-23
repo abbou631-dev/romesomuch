@@ -125,6 +125,8 @@ export async function availability(env, tour, month) {
 // owner): rows { date, times JSON } → Map date → ["HH:MM"].
 export const dayTimesMap = (rows) => new Map(rows.map((r) => [r.date, JSON.parse(r.times)]));
 // The start times of one day: its own list if it has one, else the usual ones.
+// A row on a day off by the weekly schedule opens that day (for a tour without
+// fixed times its list is empty: the day is simply open).
 export const timesOn = (tour, date, special) => special.get(date) ?? tour.times;
 
 // The same for several experiences and days at once, in two queries (the
@@ -165,7 +167,9 @@ function openSlots(tour, month, used, closed, special = new Map()) {
   const out = {};
   for (let d = 1; d <= days; d++) {
     const date = `${month}-${String(d).padStart(2, "0")}`;
-    if (shut.has(date) || !tour.weekdays.includes(String(weekday(date)))) continue;
+    // A day off by the weekly schedule still runs when it has its own times
+    // (an extra day opened by the operator or the owner).
+    if (shut.has(date) || !(tour.weekdays.includes(String(weekday(date))) || special.has(date))) continue;
     if (freeTime(tour)) {
       // One slot for the day; the guest's own time is checked on booking.
       const n = used.filter((r) => r.date === date).reduce((a, r) => a + r.n, 0);
@@ -821,7 +825,7 @@ async function slotsFor(env, b, tour, date) {
     env.CRM_DB.prepare("SELECT date, times FROM tour_day_times WHERE slug = ? AND date = ?").bind(tour.slug, date).all(),
   ]);
   const listed = timesOn(tour, date, dayTimesMap(special));
-  const base = { date, closed: Boolean(closed), runs: tour.weekdays.includes(String(weekday(date))), free_time: freeTime(tour), need: need(tour, b.guests), unit: tour.unit };
+  const base = { date, closed: Boolean(closed), runs: tour.weekdays.includes(String(weekday(date))) || special.length > 0, free_time: freeTime(tour), need: need(tour, b.guests), unit: tour.unit };
   if (freeTime(tour)) return { ...base, left: tour.capacity - used.reduce((a, r) => a + r.n, 0), times: [] };
   const taken = new Map(used.map((r) => [r.time, r.n]));
   // A booking at a time no longer on the list keeps that time as a choice.
