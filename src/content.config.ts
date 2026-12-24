@@ -15,6 +15,9 @@ const experiences = defineCollection({
     // The city the experience happens in. Left out, it is Rome.
     city: z.enum(["rome", "florence"]).default("rome"),
     title: z.string(),
+    // The title in Google's results, which cuts at about 60 characters: the
+    // words people search first. Left empty, "<title> in <city>" is used.
+    seoTitle: z.string().max(60).optional(),
     category: z.enum(["tours", "food", "activities", "day-trips"]),
     blurb: z.string(),
     // Null only on a partner tour (live price) or a request-only tour (price on request).

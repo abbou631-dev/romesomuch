@@ -1,7 +1,7 @@
 ---
 title: "Is the Colosseum worth it? How to get tickets when your date looks sold out"
-seoTitle: "Colosseum Tickets: Prices, Sold-Out Dates, Is It Worth It?"
-seoDescription: "Colosseum tickets: €18 standard, €24 with arena and underground. Sales open 30 days ahead, so an empty date is not sold out. Free on the first Sunday."
+seoTitle: "Colosseum Tickets: Price, Sold Out Dates, Buying on the Day"
+seoDescription: "Colosseum tickets cost €18, or €24 with arena and underground. Sales open 30 days ahead, so an empty date is not sold out. What to do when it is."
 date: "10 November 2026"
 updated: "2 December 2026"
 excerpt: "Is the Colosseum worth it? A straight answer, which ticket to choose, when tickets go on sale, the name and ID rule, winter hours and the free first Sunday, from the official site."
@@ -22,7 +22,7 @@ The Colosseum is part of the Parco archeologico del Colosseo, the archaeological
 
 Expect a lot of walking: the park's [guidelines](https://colosseo.it/en/guidelines-for-a-safe-and-enjoyable-visit/) warn that the paths are often rocky and uneven, that the amphitheatre has some very steep steps, and that high heels and flip-flops are not recommended. They also forbid ceremonial dresses, masks, period costumes and any other fancy dress.
 
-We answer the same question for [the Vatican Museums](/journal/vatican-museums-worth-it-how-to-visit) and [the Borghese Gallery](/journal/borghese-gallery-worth-it-how-to-get-tickets).
+We answer the same question for [the Vatican Museums](/journal/vatican-museums-worth-it-how-to-visit), [the Borghese Gallery](/journal/borghese-gallery-worth-it-how-to-get-tickets) and [the Pantheon tickets](/journal/pantheon-ticket-worth-it-how-to-visit/).
 
 **Piazza del Colosseo, Rome** · [Website](https://colosseo.it/en/)
 

@@ -70,6 +70,12 @@ collections:
           - { label: Activities, value: activities }
           - { label: Day Trips, value: day-trips }
 
+      - name: seoTitle
+        label: Title on Google
+        widget: string
+        required: false
+        hint: 60 characters at most, the words people search first. Leave empty to use the title followed by the city.
+
       - name: blurb
         label: Blurb
         widget: string

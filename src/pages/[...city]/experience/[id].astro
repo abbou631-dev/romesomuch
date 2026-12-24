@@ -34,6 +34,9 @@ const still = cardImage(d.images);
 const image = "photo" in still
   ? new URL((await getImage({ src: photo(still.photo), width: 1200, format: "jpg" })).src, Astro.site).href
   : undefined;
+// Google cuts titles at about 60 characters: the brand goes on only if it fits.
+const short = d.seoTitle ?? `${d.title}${new RegExp(city.name, "i").test(d.title) ? "" : ` in ${city.name}`}`;
+const pageTitle = short.length <= 46 ? `${short} — ${city.brand}` : short;
 // The snippet under the title in Google: what it is, how long, from how much.
 const description = [
   `${d.blurb.replace(/[.!?]?$/, ".")}`,
@@ -54,7 +57,7 @@ const schema = experienceSchema({
   city,
 });
 ---
-<Base title={`${d.title}${new RegExp(city.name, "i").test(d.title) ? "" : ` in ${city.name}`} — ${city.brand}`} description={description} active={d.category} schema={schema} image={image}>
+<Base title={pageTitle} description={description} active={d.category} schema={schema} image={image}>
   <div class="wrap">
     <header class="dhead">
       <p class="crumb" style="opacity:1;color:var(--muted)">

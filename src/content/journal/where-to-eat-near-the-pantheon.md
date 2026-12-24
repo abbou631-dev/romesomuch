@@ -1,6 +1,7 @@
 ---
 title: "Lunch near the Pantheon: five places for pasta, pizza and gelato"
-seoTitle: "Where to eat near the Pantheon: five lunch spots"
+seoTitle: "Restaurants Near the Pantheon: Best Pasta, Pizza and Gelato"
+seoDescription: "Where to eat near the Pantheon: Armando al Pantheon, Roscioli, Antico Forno Roscioli, Giolitti and Gelateria del Teatro, with walking times and days open."
 date: "9 November 2026"
 excerpt: "Lunch near the Pantheon: a Roman trattoria, a deli restaurant, a bakery for pizza and two gelaterie, with walking minutes, opening days and booking rules checked this week."
 cover: "pantheon-cover"

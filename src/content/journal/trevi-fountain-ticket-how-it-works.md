@@ -1,7 +1,7 @@
 ---
 title: "Do you need a ticket for the Trevi Fountain? How the €2 entry works, and when to go"
-seoTitle: "Trevi Fountain Tickets: €2 Fee, Hours, Who Goes Free"
-seoDescription: "Trevi Fountain tickets: €2 to enter the area by the basin, 9.00 to 22.00 (11.30 on Mon and Fri). Free to see from the piazza. Where to buy, who goes free."
+seoTitle: "Trevi Fountain Tickets: Do You Need One? €2, Official Site"
+seoDescription: "Free to see from the piazza; €2 only to enter the area by the basin, 9.00–22.00. The official site, where to buy, who goes free and the coin rule."
 date: "13 November 2026"
 updated: "2 December 2026"
 excerpt: "Do you need a ticket for the Trevi Fountain? Only to enter the area by the basin. The €2 ticket, the hours, who goes free, where to buy it and the coin rule, from the official site."
@@ -69,7 +69,7 @@ The ticket applies only during the hours above. Outside them, the operator's sit
 
 If you want to stand by the water, go during the ticketed hours and arrive before the last entry at 21.00. The operator's home page shows a crowd level indicator, based on average attendance trends, which is worth a look before you set off.
 
-For lunch or dinner nearby, see [where to eat near the Trevi Fountain](/journal/where-to-eat-near-trevi-fountain), and for the other big sights, our guide to [visiting the Vatican Museums](/journal/vatican-museums-worth-it-how-to-visit).
+For lunch or dinner nearby, see [where to eat near the Trevi Fountain](/journal/where-to-eat-near-trevi-fountain). The Pantheon, ten minutes away, now has a €7 ticket of its own: see [do you need a ticket for the Pantheon](/journal/pantheon-ticket-worth-it-how-to-visit/). For the other big sights, our guide to [visiting the Vatican Museums](/journal/vatican-museums-worth-it-how-to-visit).
 
 ## Good to know
 

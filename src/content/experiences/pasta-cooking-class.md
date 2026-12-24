@@ -1,6 +1,7 @@
 ---
 order: 4
 title: Pasta Cooking Class
+seoTitle: "Pasta Cooking Class in Rome: Fresh Pasta, Tiramisu, Wine"
 category: food
 blurb: Fresh pasta and sauces from scratch, the traditional way
 price: 90

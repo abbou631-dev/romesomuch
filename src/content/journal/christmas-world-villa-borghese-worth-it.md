@@ -1,7 +1,7 @@
 ---
 title: "Christmas World at Villa Borghese in Rome: is it worth it? Dates, tickets and what is included"
-seoTitle: "Christmas World Rome 2026: Tickets, Prices, Dates"
-seoDescription: "Christmas World at Villa Borghese, Rome: 28 Nov 2026 to 10 Jan 2027, 10.00 to 20.00. Adults €12.50 to €18.50, rides and food extra. Is it worth it?"
+seoTitle: "Christmas World Rome 2026/27: Tickets, Prices, Hours"
+seoDescription: "Christmas World at Villa Borghese, open until 10 January 2027, 10.00–20.00. Adults €12.50–€18.50; rides, ice rink and food extra. Is it worth it?"
 date: "21 November 2026"
 updated: "2 December 2026"
 excerpt: "Christmas World at Villa Borghese in Rome, 28 November 2026 to 10 January 2027: hours, ticket prices, what the ticket covers, what costs extra, and the rules on rain and re-entry."

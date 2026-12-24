@@ -55,7 +55,7 @@ Entry is free on the first Sunday of every month, but you must reserve a ticket 
 
 The two museums share an offer called "Da Canova a Canova": with a Borghese Gallery ticket, you pay 10 euros at the Galleria Nazionale instead of 20, on the same day. Both are open from Tuesday to Sunday, so a Monday will not work for either.
 
-The Borghese only sells booked, timed tickets. Our guide to [whether the Borghese Gallery is worth it and how to get tickets](/journal/borghese-gallery-worth-it-how-to-get-tickets) explains how to book, and what to do when it looks sold out.
+The Borghese only sells booked, timed tickets. Our guide to [whether the Borghese Gallery is worth it and how to get tickets](/journal/borghese-gallery-worth-it-how-to-get-tickets) explains how to book, and what to do when it looks sold out. If you come over the holidays, Christmas World, the Christmas village inside Villa Borghese, is open until 10 January 2027: see [Christmas World tickets, prices and whether it is worth it](/journal/christmas-world-villa-borghese-worth-it/).
 
 If you would rather have the day worked out for you, with the Borghese slot and the Galleria Nazionale in an order that fits the rest of your trip, that is what our [bespoke Rome itinerary](/bespoke-itinerary) is for.
 

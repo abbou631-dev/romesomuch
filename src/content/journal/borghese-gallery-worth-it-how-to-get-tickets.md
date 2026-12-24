@@ -1,6 +1,7 @@
 ---
 title: "Is the Borghese Gallery worth it? How to get tickets, even when it is sold out"
-seoTitle: "Is the Borghese Gallery worth it? How to get tickets"
+seoTitle: "Is the Borghese Gallery Worth It? Tickets, Price, Sold Out"
+seoDescription: "Yes, for Bernini, Caravaggio and Canova in a 2-hour timed visit. Tickets €16 plus €2 booking fee, closed Mondays. What to do when it is sold out."
 date: "6 November 2026"
 excerpt: "Is the Borghese Gallery worth it? A straight answer, then how to book, what to do when it is sold out, the free first Sunday and the bag rule, all from the gallery's own site."
 cover: "borghese-gallery-front"

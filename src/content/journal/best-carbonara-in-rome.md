@@ -1,6 +1,6 @@
 ---
 title: "The best carbonara in Rome: seven places to eat it"
-seoTitle: "Best Carbonara in Rome: 7 Places to Eat It"
+seoTitle: "Best Carbonara in Rome: 7 Restaurants, the Roman Way"
 seoDescription: "The best carbonara in Rome: Armando al Pantheon, Roscioli, Da Enzo al 29, Checchino, Felice and two more, with how each makes it, address and days open."
 date: "2 November 2026"
 excerpt: "The best carbonara in Rome: seven trattorie and restaurants, with how each one makes it, the address and the opening days, all checked on their own websites."
@@ -116,6 +116,6 @@ Salumeria Roscioli, Flavio al Velavevodetto and Felice a Testaccio are open ever
 
 ### Do I need to book?
 
-Da Enzo al 29 takes no bookings, so arrive early. Armando al Pantheon takes bookings online only, Il Maritozzo Rosso by phone or online, and the other four have booking links on their own websites.
+Da Enzo al 29 takes no bookings, so arrive early. Armando al Pantheon takes bookings online only, Il Maritozzo Rosso by phone or online, and the other four have booking links on their own websites. If Armando is full, our guide to [where to eat near the Pantheon](/journal/where-to-eat-near-the-pantheon/) has four more places around the square.
 
 *Cover photo: [Luca Nebuloni](https://commons.wikimedia.org/wiki/File:Spaghetti_alla_carbonara_%2832998643591%29.jpg), CC BY 2.0, via Wikimedia Commons*

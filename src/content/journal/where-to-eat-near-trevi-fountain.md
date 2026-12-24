@@ -1,6 +1,6 @@
 ---
 title: "Where to eat near the Trevi Fountain: six places worth the walk"
-seoTitle: "Restaurants Near the Trevi Fountain: 6 Places to Eat"
+seoTitle: "Best Restaurants Near Trevi Fountain, Away From the Crowds"
 seoDescription: "Where to eat near the Trevi Fountain: 6 restaurants two to five minutes on foot, from fish to pizza and a 1906 beer hall, with hours and closing days."
 date: "21 October 2026"
 excerpt: "Where to eat near the Trevi Fountain: six places within five minutes on foot, from trattorie to a pizzeria and a 1906 beer hall, with hours and closing days checked this week."
@@ -81,7 +81,7 @@ Open Monday to Saturday from noon to midnight; the house says closing time can v
 
 **Via di San Marcello 19, 00187 Rome** · [Website](https://www.anticabirreriaperoni.it/)
 
-If you would like to see the fountain as part of a longer route without the walking, our [private golf cart tour](/experience/private-golf-cart-tour/) picks you up at your hotel and passes the Trevi Fountain, the Pantheon, the Spanish Steps and Piazza Navona. For more tables across the city, see our [best restaurants in Rome](/journal/best-restaurants-rome).
+If you would like to see the fountain as part of a longer route without the walking, our [private golf cart tour](/experience/private-golf-cart-tour/) picks you up at your hotel and passes the Trevi Fountain, the Pantheon, the Spanish Steps and Piazza Navona. For lunch by the Pantheon, see [where to eat near the Pantheon](/journal/where-to-eat-near-the-pantheon/), and for more tables across the city, our [best restaurants in Rome](/journal/best-restaurants-rome).
 
 If you want to stand by the water, see [how the €2 Trevi Fountain ticket works](/journal/trevi-fountain-ticket-how-it-works), with the hours and who goes in free. For something sweet, Antico Forno Trevi, a few steps from the fountain, is in [our maritozzo guide](/journal/maritozzo-spots).
 
