@@ -26,6 +26,13 @@ included:
   - Bottled water, coffee or tea
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+partnerRating:
+  name: Studio Cassio
+  site: Tripadvisor
+  rating: 5.0
+  count: 95
+  url: https://www.tripadvisor.com/Attraction_Review-g187791-d7217158-Reviews-Studio_Cassio-Rome_Lazio.html
+  checked: 24 December 2026
 ---
 
 Make a one-of-a-kind pendant by learning the Roman micromosaic technique, worked in glass, in a professional mosaic studio in Rome.
@@ -44,7 +51,7 @@ A silver pendant on a chain, set with Roman micromosaic glass that you cut and p
 
 ### When does it run?
 
-Monday, Wednesday and Thursday at 10:00. It lasts two and a half hours.
+Monday, Wednesday, Thursday and Friday at 10:00. It lasts two and a half hours.
 
 ### Do I need any experience?
 

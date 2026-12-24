@@ -8,6 +8,8 @@ const picture = z.union([
   z.object({ poster: z.string(), tone: z.enum(["ink", "blue", "sun"]) }),
 ]);
 
+const day = z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/);
+
 const experiences = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/experiences" }),
   schema: z.object({
@@ -49,13 +51,25 @@ const experiences = defineCollection({
     // Tours we arrange ourselves: no online payment, the page takes a request
     // (date, guests, WhatsApp) and the price is given when we answer.
     requestOnly: z.boolean().default(false),
+    // The partner who runs the experience, with its own public rating, shown
+    // as a linked line under "What guests say". Copied by hand from the
+    // partner's page (checked = the day it was read): figures only, never
+    // review texts, and never in the page's structured data, where Google
+    // allows only reviews collected by the site itself.
+    partnerRating: z.object({
+      name: z.string(),
+      site: z.string(),
+      rating: z.number().min(1).max(5),
+      count: z.number().int().positive(),
+      url: z.string().url(),
+      checked: day,
+    }).nullable().default(null),
   }).refine((d) => d.golfCart !== null || d.requestOnly || d.price !== null, {
     message: "price is required unless golfCart or requestOnly is set",
     path: ["price"],
   }),
 });
 
-const day = z.string().regex(/^([1-9]|[12]\d|3[01]) (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/);
 
 const journal = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/journal" }),

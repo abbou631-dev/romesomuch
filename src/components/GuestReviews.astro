@@ -2,12 +2,23 @@
 // Reviews guests left on the site (src/pages/review.astro), once the owner
 // published them in CRM Tour → Recensioni. Loaded in the browser from
 // /api/tours/reviews, so a new review shows without a rebuild. With none
-// published the section stays hidden: nothing is shown in their place.
-interface Props { slug: string }
-const { slug } = Astro.props;
+// published, the section shows only the partner's own public rating, if the
+// experience has one (partnerRating in its front matter), or stays hidden.
+interface Props {
+  slug: string;
+  partner?: { name: string; site: string; rating: number; count: number; url: string } | null;
+}
+const { slug, partner = null } = Astro.props;
 ---
-<section class="gr" data-gr={slug} hidden>
+<section class="gr" data-gr={slug} hidden={!partner}>
   <h2>What guests say</h2>
+  {partner && (
+    <p class="gr-partner">
+      <span class="gr-st" aria-hidden="true">{"★".repeat(Math.round(partner.rating))}</span>
+      {" "}{partner.name}, where this takes place, is rated <strong>{partner.rating.toFixed(1)} out of 5</strong> on {partner.site} from {partner.count} reviews.
+      {" "}<a href={partner.url} target="_blank" rel="noopener">Read them on {partner.site}</a>
+    </p>
+  )}
   <p class="gr-sum" data-gr-sum></p>
   <ul class="gr-list" data-gr-list></ul>
 </section>
@@ -15,6 +26,9 @@ const { slug } = Astro.props;
 <style>
   /* The list is built in the browser, so its items carry no scope attribute. */
   .gr-sum { font-weight: 600; margin: -4px 0 14px; }
+  .gr-sum:empty { display: none; }
+  .gr-partner { margin: -4px 0 14px; }
+  .gr-partner a { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
   .gr :global(.gr-st) { color: var(--yellow-deep); letter-spacing: 1px; }
   .gr-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
   .gr-list :global(li) { border: 1px solid var(--hair); border-radius: var(--r-md); padding: 14px 16px; margin: 0; }

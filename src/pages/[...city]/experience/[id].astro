@@ -87,7 +87,7 @@ const schema = experienceSchema({
           <Content />
           <h2>Included</h2>
           <ul class="incl">{d.included.map((i) => <li>{i}</li>)}</ul>
-          {d.liveBooking && <GuestReviews slug={exp.id} />}
+          {d.liveBooking && <GuestReviews slug={exp.id} partner={d.partnerRating} />}
           <h2>Cancellation</h2>
           <p>{d.cancellationPolicy ?? cancellationDefault}</p>
           {d.meetingCoords && d.meetingPoint && (

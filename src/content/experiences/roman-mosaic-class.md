@@ -30,6 +30,13 @@ included:
   - Coffee or bottled water
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+partnerRating:
+  name: Studio Cassio
+  site: Tripadvisor
+  rating: 5.0
+  count: 95
+  url: https://www.tripadvisor.com/Attraction_Review-g187791-d7217158-Reviews-Studio_Cassio-Rome_Lazio.html
+  checked: 24 December 2026
 ---
 
 Step into a working mosaic studio in Rome and learn the ancient craft by doing it. The techniques are the ones used here for centuries, the material is natural marble, and the piece you cut and set is yours to take home.
