@@ -1,0 +1,159 @@
+---
+// Where "Leave a short review" in the review email lands:
+// /review/?b=<booking code>&k=<ticket token>. The review goes to
+// /api/tours/review (server/tour-reviews.js) and shows on the experience
+// page only if the guest agrees and the owner publishes it. Tripadvisor is
+// offered afterwards to everyone, whatever the stars.
+import Base from "../layouts/Base.astro";
+
+const REVIEW_URL = "https://www.tripadvisor.com/UserReviewEdit-g187791-d32774711";
+---
+<Base title="Your review — RomeSoMuch" description="Tell other travellers about your experience with RomeSoMuch." unlisted>
+  <section class="band">
+    <div class="wrap">
+      <h1 data-rv-title>How was it?</h1>
+      <p class="lede" data-rv-lede>Thank you for spending part of your time in Rome with us. A few stars and a few words are enough.</p>
+    </div>
+  </section>
+  <div class="wrap">
+    <article class="legal">
+      <p class="rv-note" data-rv-missing hidden>
+        We could not find this booking. Open the link from your email again, or <a href="/contact/">write to us</a>.
+      </p>
+      <form class="enq rv" data-rv-form hidden>
+        <fieldset class="enq-row rv-stars">
+          <legend>Your rating<span class="enq-req" aria-hidden="true">*</span></legend>
+          <div class="rv-starrow">
+            {[5, 4, 3, 2, 1].map((n) => (
+              <>
+                <input type="radio" name="rating" id={`rv-${n}`} value={n} required />
+                <label for={`rv-${n}`} title={`${n} star${n > 1 ? "s" : ""}`}>★<span class="sr">{n} star{n > 1 ? "s" : ""}</span></label>
+              </>
+            ))}
+          </div>
+        </fieldset>
+        <p class="enq-row">
+          <label for="rv-body">Your review<span class="enq-req" aria-hidden="true">*</span></label>
+          <span class="enq-help">What did you make, what surprised you, who would you recommend it to?</span>
+          <textarea id="rv-body" name="body" rows="6" required minlength="10" maxlength="2000"></textarea>
+        </p>
+        <p class="enq-row">
+          <label for="rv-name">Name to show</label>
+          <input id="rv-name" name="name" maxlength="60" />
+        </p>
+        <p class="enq-row">
+          <label for="rv-country">Where you're from</label>
+          <span class="enq-help">Optional.</span>
+          <input id="rv-country" name="country" maxlength="60" placeholder="e.g. London, UK" />
+        </p>
+        <p class="enq-row enq-check">
+          <label>
+            <input name="publish" type="checkbox" checked />
+            <span>RomeSoMuch may show this review, with the name above, on romesomuch.com.</span>
+          </label>
+        </p>
+        <p class="enq-fine">
+          We use your review only as described here. See the <a href="/legal/privacy/">privacy policy</a>.
+        </p>
+        <p class="enq-actions">
+          <button class="btn" type="submit">Send my review</button>
+          <span class="enq-msg" role="status" aria-live="polite"></span>
+        </p>
+      </form>
+      <section class="lsec rv-done" data-rv-done hidden>
+        <h2>Thank you, grazie mille</h2>
+        <p data-rv-donetext>Your review has reached our team.</p>
+        <p>One more favour? Most travellers look on Tripadvisor before they book. If you have a minute, the same words there help a small local team a lot.</p>
+        <p class="rv-actions">
+          <a class="btn" href={REVIEW_URL} target="_blank" rel="noopener">Post it on Tripadvisor</a>
+          <button class="btn ghost" type="button" data-rv-copy>Copy my review</button>
+        </p>
+      </section>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .rv-stars { border: 0; padding: 0; margin: 0 0 18px; }
+  .rv-stars legend { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; padding: 0; }
+  /* Reversed order + row-reverse lets :checked ~ label light the stars before it. */
+  .rv-starrow { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .rv-starrow input { position: absolute; opacity: 0; pointer-events: none; }
+  .rv-starrow label { font-size: 40px; line-height: 1; letter-spacing: 0; color: rgba(10, 10, 10, 0.18); cursor: pointer; transition: color 0.15s; }
+  .rv-starrow input:checked ~ label,
+  .rv-starrow label:hover,
+  .rv-starrow label:hover ~ label { color: var(--yellow-deep, #c9a227); }
+  .rv-starrow input:focus-visible + label { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const b = q.get("b") ?? "";
+  const k = q.get("k") ?? "";
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const form = $<HTMLFormElement>("[data-rv-form]");
+  const msg = form.querySelector<HTMLElement>(".enq-msg")!;
+  const ERRORS: Record<string, string> = {
+    too_short: "A few more words, please (at least 10 characters).",
+    rating: "Pick a number of stars.",
+    too_early: "You can leave a review after your experience.",
+    already_published: "Your review is already on our site. Thank you!",
+  };
+  const longDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+
+  (async () => {
+    const r = await fetch(`/api/tours/review?b=${encodeURIComponent(b)}&k=${encodeURIComponent(k)}`, { cache: "no-store" });
+    if (!r.ok) { $("[data-rv-missing]").hidden = false; return; }
+    const data = await r.json();
+    $("[data-rv-title]").textContent = `How was your ${data.title}?`;
+    $("[data-rv-lede]").textContent = `On ${longDate(data.date)}. A few stars and a few words are enough.`;
+    $<HTMLInputElement>("#rv-name").value = data.review?.name ?? data.name;
+    if (data.review) {
+      $<HTMLInputElement>(`#rv-${data.review.rating}`).checked = true;
+      $<HTMLTextAreaElement>("#rv-body").value = data.review.body;
+      $<HTMLInputElement>("#rv-country").value = data.review.country ?? "";
+      form.querySelector<HTMLInputElement>("input[name=publish]")!.checked = !!data.review.publish;
+    }
+    if (data.review && data.review.status !== "new") { done("Your review is on our site. Thank you!"); return; }
+    form.hidden = false;
+  })();
+
+  function done(text?: string) {
+    form.hidden = true;
+    if (text) $("[data-rv-donetext]").textContent = text;
+    $("[data-rv-done]").hidden = false;
+  }
+
+  $("[data-rv-copy]").addEventListener("click", async (e) => {
+    const button = e.currentTarget as HTMLButtonElement;
+    try {
+      await navigator.clipboard.writeText($<HTMLTextAreaElement>("#rv-body").value);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Select it above and copy";
+    }
+  });
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    const f = new FormData(form);
+    button.disabled = true; msg.textContent = ""; msg.classList.remove("bad");
+    try {
+      const r = await fetch("/api/tours/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ b, k, rating: Number(f.get("rating")), body: f.get("body"), name: f.get("name"), country: f.get("country"), publish: f.get("publish") === "on" }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(ERRORS[data.error] ?? data.error ?? "Something went wrong. Please try again.");
+      done();
+    } catch (error) {
+      msg.textContent = (error as Error).message;
+      msg.classList.add("bad");
+      button.disabled = false;
+    }
+  });
+</script>

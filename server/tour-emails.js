@@ -20,6 +20,8 @@ export const dueOnDay = (b) => Math.max(0, b.total_cents - b.paid_cents - (b.gif
 // The guest's own ticket page (functions/ticket/[[path]].js): the code plus a
 // random key, so codes alone cannot be used to look up other guests' tickets.
 export const ticketUrl = (b) => (b.ticket_token ? `${SITE}/ticket/${encodeURIComponent(b.code)}?k=${b.ticket_token}` : null);
+// The guest's review form on the site (src/pages/review.astro, server/tour-reviews.js).
+export const reviewUrl = (b) => (b.ticket_token ? `${SITE}/review/?b=${encodeURIComponent(b.code)}&k=${b.ticket_token}` : null);
 
 const INK = "#111111";
 const MUTE = "#6b6b6b";
@@ -104,10 +106,18 @@ const KINDS = {
     intro: [
       "Thank you for spending part of your time in Rome with us. We would love to know how it went: one tap is enough.",
     ],
-    choices: [
-      { label: "Yes, I loved it", url: REVIEW_URL, note: "We are a small local team: a review on Tripadvisor helps other travellers find us." },
-      { label: "Not really", url: `${SITE}/feedback/${b.title ? `?experience=${encodeURIComponent(b.title)}` : ""}`, note: "Tell us what went wrong. It comes straight to us and we read every word." },
-    ],
+    // With a ticket link the first button opens our own review form, which
+    // then offers Tripadvisor to everyone, whatever the stars; the old
+    // one-off send to past guests (no booking here) keeps the two buttons.
+    choices: reviewUrl(b)
+      ? [
+        { label: "Leave a short review", url: reviewUrl(b), note: "Two minutes: a few stars and a few words. Other travellers read them on our site before they book." },
+        { label: "Review us on Tripadvisor", url: REVIEW_URL, note: "We are a small local team: a review on Tripadvisor helps other travellers find us." },
+      ]
+      : [
+        { label: "Yes, I loved it", url: REVIEW_URL, note: "We are a small local team: a review on Tripadvisor helps other travellers find us." },
+        { label: "Not really", url: `${SITE}/feedback/${b.title ? `?experience=${encodeURIComponent(b.title)}` : ""}`, note: "Tell us what went wrong. It comes straight to us and we read every word." },
+      ],
     signoff: "Grazie mille,",
     details: false,
   }),

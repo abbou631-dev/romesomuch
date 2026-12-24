@@ -7,6 +7,8 @@ import { siteCatalog } from "./bot.js";
 import { Invalid, json, today, hmac, same } from "./common.js";
 import { mail } from "./access.js";
 import { stripe } from "./stripe.js";
+import { adsMetadata, reportPurchase } from "./meta-capi.js";
+import { crmReviews } from "./tour-reviews.js";
 import { SOURCES, VISITS } from "./tour-sources.js";
 import { guestEmail, EMAIL_KINDS, ticketUrl, FROM, dueOnDay } from "./tour-emails.js";
 import { holdGift, confirmGift, giftUrl, GIFT_CODE } from "./gift-cards.js";
@@ -273,18 +275,24 @@ async function confirmPayment(env, origin, intentId) {
     return publicOrder(asked);
   }
   if (intent.status !== "succeeded") return { ...publicOrder(booking), payment: intent.status };
-  return settle(env, origin, booking, intent.amount_received);
+  return settle(env, origin, booking, intent.amount_received, intent);
 }
 
 // A paid (or fully gift-card-covered) booking becomes confirmed, or a
 // request on a tour the owner verifies; the emails go out once.
-async function settle(env, origin, booking, paid) {
+async function settle(env, origin, booking, paid, intent = null) {
   const status = booking.verify ? "requested" : "confirmed";
   const { meta } = await env.CRM_DB.prepare(
     `UPDATE tour_bookings SET status = ?, paid_cents = ?, confirmed_at = ${status === "confirmed" ? "datetime('now')" : "NULL"} WHERE id = ? AND status = 'pending'`,
   ).bind(status, paid, booking.id).run();
   const done = { ...booking, status, paid_cents: paid };
-  if (meta.changes) await Promise.all([sendEmail(env, status, done, origin), notifyOwner(env, done, origin)]);
+  if (meta.changes) {
+    await Promise.all([
+      sendEmail(env, status, done, origin),
+      notifyOwner(env, done, origin),
+      status === "confirmed" ? reportPurchase(env, done, intent, origin) : null,
+    ]);
+  }
   return publicOrder(done);
 }
 
@@ -328,7 +336,7 @@ async function promoFor(env, raw, tour) {
 const discountFor = (p, total) => (p ? Math.min(total, p.percent ? Math.round((total * p.percent) / 100) : p.amount_cents) : 0);
 const publicPromo = (p) => ({ code: p.code, percent: p.percent, amount: p.amount_cents });
 
-async function hold(env, origin, body) {
+async function hold(env, origin, body, request) {
   const tour = await getTour(env, body.tour);
   if (!tour || !tour.active) throw new Invalid("tour_closed");
   const { date } = body;
@@ -405,7 +413,7 @@ async function hold(env, origin, body) {
       ...(tour.verify ? { capture_method: "manual" } : {}),
       receipt_email: email,
       description: `${deposit === total ? "Payment" : "Deposit"} ${code} · ${tour.title} · ${date} ${time} · ${guestsText(guests)}${extras.map((x) => ` + ${x.name}`).join("")}${promo ? ` · code ${promo.code}` : ""}`,
-      metadata: { code, tour: tour.slug, date, time, guests, ...(promo ? { promo: promo.code } : {}) },
+      metadata: { code, tour: tour.slug, date, time, guests, ...(promo ? { promo: promo.code } : {}), ...adsMetadata(body, request) },
     }, `hold-${code}`);
     await env.CRM_DB.prepare("UPDATE tour_bookings SET payment_intent = ? WHERE code = ?").bind(intent.id, code).run();
     return { code, clientSecret: intent.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, total, deposit, gift: giftUse, balance: total - deposit - giftUse };
@@ -488,7 +496,7 @@ export async function siteApi(request, env, path) {
     if (!promo) return json({ error: "promo_invalid" }, 404);
     return json(publicPromo(promo));
   }
-  if (what === "hold" && request.method === "POST") return json(await hold(env, url.origin, await request.json()));
+  if (what === "hold" && request.method === "POST") return json(await hold(env, url.origin, await request.json(), request));
   // A gift card typed in the booking box, checked before the guest pays.
   if (what === "gift" && request.method === "GET") return json(publicGiftBalance(await giftFor(env, url.searchParams.get("code"))));
   // Buying a gift card: src/pages/gift-cards.astro.
@@ -905,6 +913,7 @@ export async function crmApi(request, env, path) {
     }
   }
   if (what === "promos") return promosApi(request, env, key);
+  if (what === "reviews") return crmReviews(request, env, key);
   // CRM Tour → Gift card: every card sold, with what is left on it.
   if (what === "gifts" && !key && method === "GET") {
     const { results } = await db.prepare(`SELECT g.*, ${giftLeft} AS balance_cents,

@@ -518,6 +518,31 @@ async function giftsView() {
     <section class="panel">${table(["Codice", "Valore", "Residuo", "Acquirente", "Per", "Valida fino al"], gifts.map(row), "Nessuna gift card venduta ancora.", "", true)}</section>`;
 }
 
+// Reviews guests left on the site (server/tour-reviews.js). Only those the
+// guest agreed to share can go online; the text is never changed here.
+async function reviewsView() {
+  const reviews = await api<Row[]>("tours/reviews");
+  const shown = reviews.filter((r) => r.status === "published");
+  const avg = shown.length ? (shown.reduce((a, r) => a + r.rating, 0) / shown.length).toFixed(1) : "—";
+  const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+  const state = (r: Row) => r.status === "published" ? badge("attivo", "Sul sito") : r.status === "hidden" ? badge("concluso", "Nascosta") : badge("da_pagare", "Da vedere");
+  const actions = (r: Row) => [
+    r.status !== "published" && r.publish ? `<button type="button" class="btn small" data-review="${r.id}" data-to="published">Pubblica</button>` : "",
+    r.status !== "hidden" ? `<button type="button" class="link" data-review="${r.id}" data-to="hidden">Nascondi</button>` : "",
+  ].join(" ");
+  const row = (r: Row) => `<tr>
+    <td><span class="tour-name">${icon(r.slug)}${esc(r.title ?? r.slug)}</span><br /><small class="mute">${esc(r.code)} · ${day(r.date)}</small></td>
+    <td><strong style="color:#b8901f;letter-spacing:1px">${stars(r.rating)}</strong><br />${esc(r.body).replace(/\n/g, "<br />")}</td>
+    <td><strong>${esc(r.name)}</strong>${r.country ? `<br /><small class="mute">${esc(r.country)}</small>` : ""}<br /><small class="mute">${esc(r.guest)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a></small></td>
+    <td>${state(r)}<br /><small class="mute">${r.publish ? "Può essere pubblicata" : "Il cliente non vuole che sia pubblicata"}</small></td>
+    <td>${actions(r)}</td>
+  </tr>`;
+  view.innerHTML = `${head("Recensioni", "",
+    "Le lasciano i clienti dal link nell'email che parte 3 ore dopo l'esperienza. Compaiono sulla pagina dell'esperienza solo quando premi Pubblica, e solo se il cliente ha dato il permesso. Il testo resta com'è: pubblica anche quelle meno belle, se sono vere, così chi legge si fida.")}
+    <div class="kpis">${kpi("Sul sito", String(shown.length), `media ${avg} su 5`)}${kpi("Da vedere", String(reviews.filter((r) => r.status === "new").length), `${reviews.length} in tutto`)}</div>
+    <section class="panel">${table(["Esperienza", "Recensione", "Nome mostrato", "Stato", ""], reviews.map(row), "Nessuna recensione ancora.")}</section>`;
+}
+
 function promoRow(p: Row) {
   const tour = tours.find((t) => t.slug === p.slug);
   const expired = p.expires_on && p.expires_on < today();
@@ -610,6 +635,7 @@ async function render() {
     [tours, sum] = await Promise.all([api<Row[]>("tours/catalog"), api<Row>("tours/summary")]);
     if (route === "sconti") { await promosView(); stackTables(view); return; }
     if (route === "gift") { await giftsView(); stackTables(view); return; }
+    if (route === "recensioni") { await reviewsView(); stackTables(view); return; }
     if (route === "operatori") { await operatorsView(); stackTables(view); return; }
     previewFrom = "";
     if (route === "prenotazione" && arg) { await bookingView(Number(arg)); return; }
@@ -676,6 +702,10 @@ view.addEventListener("click", (event) => {
   const booking = (id?: string) => bookings.find((b) => b.id === Number(id));
   if (d.scope) { scope = d.scope; render(); }
   else if (d.preview) { previewKind = d.preview; loadPreview(); }
+  else if (d.review) {
+    const to = d.to!;
+    act(() => api(`tours/reviews/${d.review}`, { method: "PATCH", data: { status: to } }), to === "published" ? "Pubblicata sul sito" : "Nascosta");
+  }
   else if ("move" in d) moveBooking();
   else if (d.edit) { const b = booking(d.edit); if (b) editBooking(b); }
   else if (d.copy) { const b = booking(d.copy); if (b) copyBooking(b); }

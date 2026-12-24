@@ -87,8 +87,10 @@ import { metaPixelId, googleAds } from "../lib/site";
 
     // Booking steps go to Google Ads only; Meta gets its own standard events.
     const GOOGLE_ONLY = ["DateChosen", "PaymentStep"];
-    const send = (name, params) => {
-      if (!GOOGLE_ONLY.includes(name)) window.fbq("track", name, params);
+    // opts carries Meta's eventID, so the server's copy of a booking
+    // (Conversions API, server/meta-capi.js) is counted once, not twice.
+    const send = (name, params, opts) => {
+      if (!GOOGLE_ONLY.includes(name)) window.fbq("track", name, params, opts);
       if (googleAds[name]) {
         window.gtag("event", "conversion", {
           send_to: googleAds[name],
@@ -108,7 +110,7 @@ import { metaPixelId, googleAds } from "../lib/site";
       else window.fbq("init", pixelId);
       window.fbq("track", "PageView");
       granted = true;
-      pending.forEach(([name, params]) => send(name, params));
+      pending.forEach(([name, params, opts]) => send(name, params, opts));
       pending = [];
     };
 
@@ -124,10 +126,18 @@ import { metaPixelId, googleAds } from "../lib/site";
     };
 
     // What the rest of the site calls. Both are silent without consent.
-    window.rsmTrack = (name, params) => {
+    window.rsmTrack = (name, params, opts) => {
       if (!pixelId) return;
-      if (granted) send(name, params);
-      else pending.push([name, params]);
+      if (granted) send(name, params, opts);
+      else pending.push([name, params, opts]);
+    };
+
+    // What the booking box sends with a booking so the server can report it
+    // to Meta too: nothing unless the visitor accepted advertising cookies.
+    window.rsmAds = () => {
+      if (!granted) return null;
+      const cookie = (k) => document.cookie.match(new RegExp(`(?:^|; )${k}=([^;]*)`))?.[1] ?? "";
+      return { fbp: cookie("_fbp"), fbc: cookie("_fbc") };
     };
 
     window.rsmIdentify = async (person) => {
@@ -151,8 +161,8 @@ import { metaPixelId, googleAds } from "../lib/site";
     const drain = () => {
       const queued = window.rsmQ ?? [];
       window.rsmQ = [];
-      queued.forEach(([kind, a, b]) => {
-        if (kind === "track") window.rsmTrack(a, b);
+      queued.forEach(([kind, a, b, c]) => {
+        if (kind === "track") window.rsmTrack(a, b, c);
         else window.rsmIdentify(a);
       });
     };

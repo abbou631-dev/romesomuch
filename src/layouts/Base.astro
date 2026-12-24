@@ -86,7 +86,7 @@ const identity = Astro.url.pathname === "/" && JSON.stringify([
       // hold them; the gate drains the queue when it loads, and sends nothing
       // unless the visitor has said yes.
       window.rsmQ = [];
-      window.rsmTrack = (name, params) => window.rsmQ.push(["track", name, params]);
+      window.rsmTrack = (name, params, opts) => window.rsmQ.push(["track", name, params, opts]);
       window.rsmIdentify = (person) => window.rsmQ.push(["identify", person]);
       // Where this visit came from, decided on its first page and kept for the
       // tab's session only, so a booking can say "arrived from ChatGPT".

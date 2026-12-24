@@ -461,6 +461,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         const r = await api("hold", {
           tour: slug, date: state.date, time: state.time, guests: state.guests,
           name: name.value.trim(), email: mail.value.trim(), phone: `${cc.value} ${tel.value.trim()}`, whatsapp: state.wa, notes: note.value.trim(), participants: part.value.trim(), source: src.value, promo: state.promo?.code ?? "", extras: [...state.extras], gift: state.gift?.code ?? "", visit: (() => { try { return sessionStorage.getItem("rsm-visit") ?? ""; } catch { return ""; } })(),
+          ads: (window as any).rsmAds?.() ?? null,
         });
         state.code = r.code;
         if (r.free) { finish(r.order); return; }
@@ -530,7 +531,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         $("[data-donesub]").textContent = "A confirmation email is on its way with the meeting point and all the details.";
       }
       root.scrollIntoView({ behavior: "smooth", block: "start" });
-      (window as any).rsmTrack?.("Purchase", { content_type: "product", content_ids: [slug], value: order.total / 100, currency: "EUR", order_id: order.code });
+      (window as any).rsmTrack?.("Purchase", { content_type: "product", content_ids: [slug], value: order.total / 100, currency: "EUR", order_id: order.code }, { eventID: order.code });
     }
 
     // Back from a payment that needed a redirect (3-D Secure, some wallets).

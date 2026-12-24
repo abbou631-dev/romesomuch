@@ -1,0 +1,59 @@
+---
+// Reviews guests left on the site (src/pages/review.astro), once the owner
+// published them in CRM Tour → Recensioni. Loaded in the browser from
+// /api/tours/reviews, so a new review shows without a rebuild. With none
+// published the section stays hidden: nothing is shown in their place.
+interface Props { slug: string }
+const { slug } = Astro.props;
+---
+<section class="gr" data-gr={slug} hidden>
+  <h2>What guests say</h2>
+  <p class="gr-sum" data-gr-sum></p>
+  <ul class="gr-list" data-gr-list></ul>
+</section>
+
+<style>
+  /* The list is built in the browser, so its items carry no scope attribute. */
+  .gr-sum { font-weight: 600; margin: -4px 0 14px; }
+  .gr :global(.gr-st) { color: var(--yellow-deep); letter-spacing: 1px; }
+  .gr-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .gr-list :global(li) { border: 1px solid var(--hair); border-radius: var(--r-md); padding: 14px 16px; margin: 0; }
+  .gr-list :global(li::before) { content: none; }
+  .gr-list :global(p) { margin: 6px 0 8px; white-space: pre-line; }
+  .gr :global(.gr-who) { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .gr :global(.gr-more) { margin-top: 10px; }
+</style>
+
+<script>
+  const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+  const month = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  document.querySelectorAll<HTMLElement>("[data-gr]").forEach(async (root) => {
+    try {
+      const r = await fetch(`/api/tours/reviews?tour=${encodeURIComponent(root.dataset.gr!)}`);
+      if (!r.ok) return;
+      const data = await r.json();
+      if (!data.count) return;
+      root.querySelector("[data-gr-sum]")!.innerHTML =
+        `<span class="gr-st" aria-hidden="true">${stars(data.average)}</span> ${data.average.toFixed(1)} out of 5 · ${data.count} review${data.count === 1 ? "" : "s"} from guests who booked here`;
+      const list = root.querySelector("[data-gr-list]")!;
+      data.reviews.forEach((rv: any, i: number) => {
+        const li = document.createElement("li");
+        if (i >= 4) li.hidden = true;
+        const st = document.createElement("span");
+        st.className = "gr-st"; st.textContent = stars(rv.rating); st.setAttribute("aria-label", `${rv.rating} out of 5`);
+        const p = document.createElement("p"); p.textContent = rv.body;
+        const who = document.createElement("span");
+        who.className = "gr-who"; who.textContent = [rv.name, rv.country, month(rv.month)].filter(Boolean).join(" · ");
+        li.append(st, p, who);
+        list.append(li);
+      });
+      if (data.reviews.length > 4) {
+        const more = document.createElement("button");
+        more.type = "button"; more.className = "btn ghost gr-more"; more.textContent = `Show all ${data.reviews.length} reviews`;
+        more.addEventListener("click", () => { list.querySelectorAll("li").forEach((li) => (li.hidden = false)); more.remove(); });
+        root.append(more);
+      }
+      root.hidden = false;
+    } catch { /* no reviews shown */ }
+  });
+</script>

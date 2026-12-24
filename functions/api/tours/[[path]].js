@@ -4,6 +4,7 @@
 
 import { json, guarded, sameOrigin, same } from "../../../server/common.js";
 import { siteApi, webhook, sendReminders, sendReviews } from "../../../server/tours.js";
+import { guestReview, publicReviews } from "../../../server/tour-reviews.js";
 
 export async function onRequest({ request, env, params }) {
   const path = [].concat(params.path ?? []);
@@ -16,6 +17,12 @@ export async function onRequest({ request, env, params }) {
     const run = path[0] === "reviews" ? sendReviews : sendReminders;
     return guarded(async () => json(await run(env, new URL(request.url).origin)));
   }
+  // Published reviews for an experience page: public and cacheable.
+  if (path[0] === "reviews" && request.method === "GET") {
+    return guarded(() => publicReviews(env, new URL(request.url).searchParams.get("tour") ?? ""));
+  }
   if (!sameOrigin(request)) return json({ error: "Origine non consentita." }, 403);
+  // A guest's review, from the link in the review email.
+  if (path[0] === "review" && ["GET", "POST"].includes(request.method)) return guarded(() => guestReview(request, env));
   return guarded(() => siteApi(request, env, path));
 }
