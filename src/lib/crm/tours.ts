@@ -499,6 +499,33 @@ let promos: Row[] = [];
 const promoValue = (p: Row) => (p.percent ? `${p.percent}%` : eur(p.amount_cents));
 
 // Gift cards sold on the site (/gift-cards/): what each is worth, what is left.
+// Which days visitors tap in the booking box, closed ones included
+// (server/tour-interest.js): what to open next. Counts, never people.
+async function interestView() {
+  const all = await api<Row[]>("tours/interest");
+  const list = all.filter((r) => !slug || r.slug === slug).sort((a, b) => b.n - a.n || (a.date < b.date ? -1 : 1));
+  const top = (counts: Record<string, number>, label: (k: string) => string) =>
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${label(k)} <small class="mute">×${n}</small>`).join("<br />") || "—";
+  const state = (r: Row) => !r.closed ? badge("attivo", "Aperta")
+    : r.closed === r.n ? badge("da_pagare", "Chiusa o piena") : badge("pausa", `Non disponibile ${r.closed} su ${r.n}`);
+  const row = (r: Row) => `<tr>
+    <td><strong>${day(r.date)}</strong><br /><small class="mute">${new Date(`${r.date}T12:00`).toLocaleDateString("it-IT", { weekday: "long" })}</small></td>
+    <td><span class="tour-name">${icon(r.slug)}${esc(r.title)}</span></td>
+    <td class="num"><strong>${r.n}</strong></td>
+    <td>${state(r)}</td>
+    <td>${top(r.times, esc)}</td>
+    <td>${top(r.guests, (k) => `${k} ${k === "1" ? "ospite" : "ospiti"}`)}</td>
+    <td>${top(r.visits, visitTag)}</td>
+  </tr>`;
+  const total = list.reduce((a, r) => a + r.n, 0);
+  const closed = list.reduce((a, r) => a + r.closed, 0);
+  view.innerHTML = `${head("Date richieste", "", "I giorni che i visitatori toccano nel calendario del sito, anche quelli chiusi: ti dice quali aprire. È interesse, non prenotazioni: chi prova tre date conta tre volte. Solo conteggi, nessun nome. Si raccoglie dal 28 dicembre 2026.")}
+    <div class="kpis">${kpi("Date toccate", String(total), "giorni da oggi in poi")}${kpi("Su giorni non disponibili", String(closed), "chiusi o senza posti", closed ? "alert" : "")}</div>
+    <div class="filters"><label>Esperienza<select data-slug><option value="">Tutte</option>${tours.map((t) =>
+      `<option value="${esc(t.slug)}"${t.slug === slug ? " selected" : ""}>${esc(t.title)}</option>`).join("")}</select></label></div>
+    <section class="panel">${table(["Data", "Esperienza", "Volte", "Quando toccata", "Orari scelti", "Ospiti", "Provenienza"], list.map(row), "Ancora nessuna data toccata.")}</section>`;
+}
+
 async function giftsView() {
   const gifts = await api<Row[]>("tours/gifts");
   const live = gifts.filter((g) => g.status === "paid" && g.expires_on >= today());
@@ -634,6 +661,7 @@ async function render() {
     if (route === "bot") { await loadLeadsForTest(); await botView(view); stackTables(view); return; }
     [tours, sum] = await Promise.all([api<Row[]>("tours/catalog"), api<Row>("tours/summary")]);
     if (route === "sconti") { await promosView(); stackTables(view); return; }
+    if (route === "date") { await interestView(); stackTables(view); return; }
     if (route === "gift") { await giftsView(); stackTables(view); return; }
     if (route === "recensioni") { await reviewsView(); stackTables(view); return; }
     if (route === "operatori") { await operatorsView(); stackTables(view); return; }

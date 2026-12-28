@@ -10,6 +10,7 @@ import { stripe } from "./stripe.js";
 import { adsMetadata, reportPurchase } from "./meta-capi.js";
 import { crmReviews } from "./tour-reviews.js";
 import { SOURCES, VISITS } from "./tour-sources.js";
+import { listInterest, recordInterest } from "./tour-interest.js";
 import { guestEmail, EMAIL_KINDS, ticketUrl, FROM, dueOnDay } from "./tour-emails.js";
 import { holdGift, confirmGift, giftUrl, GIFT_CODE } from "./gift-cards.js";
 import { ticketHtml } from "./tour-ticket.js";
@@ -20,7 +21,7 @@ const ROME = "Europe/Rome";
 // Seats are taken by confirmed bookings, by requests waiting for the owner
 // (card authorised), and by a booking waiting for its payment for 20 minutes.
 export const HOLD = "(status IN ('confirmed', 'requested') OR (status = 'pending' AND created_at > datetime('now', '-20 minutes')))";
-const MONTHS_AHEAD = 12;
+export const MONTHS_AHEAD = 12;
 const notifyTo = (env) => env.CRM_NOTIFY ?? "romesomuch@gmail.com";
 const replyTo = site.contactEmail;
 
@@ -496,6 +497,8 @@ export async function siteApi(request, env, path) {
     if (!promo) return json({ error: "promo_invalid" }, 404);
     return json(publicPromo(promo));
   }
+  // A day or a start time tapped in the booking box, counted without a name.
+  if (what === "interest" && request.method === "POST") return json(await recordInterest(env, await request.json()));
   if (what === "hold" && request.method === "POST") return json(await hold(env, url.origin, await request.json(), request));
   // A gift card typed in the booking box, checked before the guest pays.
   if (what === "gift" && request.method === "GET") return json(publicGiftBalance(await giftFor(env, url.searchParams.get("code"))));
@@ -912,6 +915,7 @@ export async function crmApi(request, env, path) {
       return json({ emailed: await sendEmail(env, "confirmed", b, url.origin) });
     }
   }
+  if (what === "interest" && !key && method === "GET") return json(await listInterest(env));
   if (what === "promos") return promosApi(request, env, key);
   if (what === "reviews") return crmReviews(request, env, key);
   // CRM Tour → Gift card: every card sold, with what is left on it.

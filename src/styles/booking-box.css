@@ -24,6 +24,10 @@
 .rq-grid button{aspect-ratio:1;max-height:52px;border:1px solid transparent;border-radius:var(--r-sm,8px);background:transparent;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer;padding:0}
 .rq-grid button:hover:not(:disabled){background:var(--rq-yellow)}
 .rq-grid button:disabled{color:#c4cbc8;font-weight:500;cursor:default;text-decoration:line-through}
+.rq-grid button.shut{color:#c4cbc8;font-weight:500;text-decoration:line-through}
+.rq-grid button.shut:hover{background:transparent}
+.rq-near{margin-top:12px}
+.rq-near p{margin:0 0 10px;font-size:14px}
 .rq-grid button.today{border-color:var(--rq-edge)}
 .rq-grid button.on,.rq-grid button.on:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 .rq-slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
