@@ -1,5 +1,6 @@
 const files = import.meta.glob<{ default: ImageMetadata }>(
-  "../assets/experiences/*.{jpeg,jpg,png,webp,avif}",
+  // Guests' own photos (reviews/) can be used in a gallery too.
+  "../assets/{experiences,reviews}/*.{jpeg,jpg,png,webp,avif}",
   { eager: true },
 );
 

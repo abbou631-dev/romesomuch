@@ -28,6 +28,31 @@ included:
   - Photo stops along the route
   - Blankets in the cooler months
 cancellationPolicy: Free cancellation up to 24 hours before the tour.
+showcase:
+  when: "Departures from 17:30 to 22:00"
+  points:
+    - "Picked up at your hotel"
+    - "A cart and driver-guide just for you"
+    - "Blankets in the cooler months"
+    - "Free cancellation up to 24 hours before"
+  strip:
+    - title: "Hotel pickup"
+      text: "And drop-off in central Rome"
+    - title: "Blankets on board"
+      text: "In the cooler months"
+    - title: "Confirmed straight away"
+      text: "Free cancellation up to 24 hours before"
+  compare: ["In a private electric golf cart", "Trevi, Pantheon and Colosseum, lit up"]
+  versus: [private-golf-cart-tour, rome-in-one-day-golf-cart]
+  story:
+    - title: "When the lights come on"
+      text: "The Trevi Fountain, the Pantheon, Piazza Navona and the Spanish Steps, once the day-trippers have left."
+      photo: golf-cart-rome-by-night-spanish-steps
+      alt: "A golf cart at the foot of the Spanish Steps at night"
+    - title: "The Colosseum after dark"
+      text: "You cross the city to the Colosseum, lit up against the night sky, and finish along the Tiber."
+      photo: golf-cart-rome-by-night-colosseum
+      alt: "A golf cart in front of the Colosseum at night"
 ---
 
 When the day-trippers leave and the lights come on, Rome becomes a different city. This two-hour private tour takes you through the historic centre at its most magical, in your own electric golf cart with a local driver-guide.

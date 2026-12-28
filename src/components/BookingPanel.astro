@@ -43,7 +43,7 @@ const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
       <h3 data-tb-head={exp.id}>Book instantly</h3>
       <p class="book-price"><TourPrice slug={exp.id} price={d.price!} unit={d.unit} priceFor={d.priceFor} perWord /></p>
       <p class="fine" style="margin-top:4px">{d.durationLabel} · <span data-tb-line={exp.id}>secure online payment</span></p>
-      <TourBooking slug={exp.id} title={d.title} maxGuests={d.maxGuests} />
+      <TourBooking slug={exp.id} title={d.title} maxGuests={d.maxGuests} minAge={d.minAge} />
       <p class="fine">{d.cancellationPolicy ?? cancellationDefault}</p>
     </div>
   ) : (

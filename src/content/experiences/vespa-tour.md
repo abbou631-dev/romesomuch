@@ -7,6 +7,7 @@ price: 90
 unit: person
 duration: 1.5
 durationLabel: 90min
+minAge: 8
 languages: EN · IT · RU
 meetingPoint: Via Cavour 207, 00184 Rome
 meetingCoords: "41.8947745,12.4931693"
@@ -30,6 +31,31 @@ included:
   - Tiramisu tasting at Two Sizes, Piazza Navona
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+showcase:
+  when: "Every day, 9:00 to 21:00"
+  points:
+    - "Your guide drives, you ride behind"
+    - "No licence needed"
+    - "Tiramisu stop included"
+    - "Refund up to 2 days before"
+  strip:
+    - title: "No licence needed"
+      text: "A local guide drives"
+    - title: "Tiramisu included"
+      text: "Halfway through the ride"
+    - title: "Pay a deposit now"
+      text: "The rest on the day"
+  compare: ["On the back of a classic Vespa", "Colosseum, Orange Garden, Gianicolo"]
+  versus: [vespa-sidecar-tour, fiat-500-cabrio-tour]
+  story:
+    - title: "Rome from the saddle"
+      text: "Colosseum, Circus Maximus, the Orange Garden and Gianicolo Hill, down to Fontana dell'Acqua Paola. You finish at Piazza Navona."
+      photo: vespa-street-ride
+      alt: "A Vespa riding towards the Colosseum"
+    - title: "A break for tiramisu"
+      text: "Halfway through you stop at Two Sizes for a tiramisu, then get back on. Minimum age 8."
+      photo: vespa-colosseum-lineup
+      alt: "Vespas parked in front of the Colosseum"
 ---
 
 Ride through the streets of Rome like a true local on the back of a classic Vespa, driven by a friendly local guide. You'll see the city's most iconic sights and its hidden corners, picking up stories, views and the breeze of the Eternal City along the way.

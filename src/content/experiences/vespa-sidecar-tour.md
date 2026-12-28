@@ -30,6 +30,31 @@ included:
   - Gelato at the Pantheon
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+showcase:
+  when: "Every day at 10:00, 14:00 and 18:00"
+  points:
+    - "Your guide drives, you sit in the sidecar"
+    - "Pickup and drop-off included"
+    - "Gelato at the Pantheon"
+    - "Refund up to 2 days before"
+  strip:
+    - title: "No licence needed"
+      text: "Your guide drives"
+    - title: "Pickup included"
+      text: "And drop-off at your location"
+    - title: "Pay a deposit now"
+      text: "The rest on the day"
+  compare: ["In a classic Vespa sidecar", "Colosseum, St Peter's Square, Pantheon"]
+  versus: [vespa-tour, fiat-500-cabrio-tour]
+  story:
+    - title: "Three hours, no hurry"
+      text: "Colosseum, Castel Sant'Angelo, St Peter's Square and Fontana dell'Acqua Paola, with viewpoints and quiet piazzas in between."
+      photo: sidecar-acqua-paola
+      alt: "Pink and red Vespa sidecars at Fontana dell'Acqua Paola"
+    - title: "Picked up, dropped off"
+      text: "Your driver is also your guide. They come to your location, tell you the stories on the way and end at the Pantheon with gelato."
+      photo: sidecar-convoy
+      alt: "Vespa sidecars on a tree-lined road in Rome"
 ---
 
 Hop into a classic Vespa sidecar and explore the city in true Italian style. Your local guide is also your driver, so you cruise past Rome's landmarks while the stories arrive with them.

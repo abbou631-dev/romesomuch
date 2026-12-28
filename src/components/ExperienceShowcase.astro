@@ -1,0 +1,280 @@
+---
+// The product-page layout of an experience: media on the left, booking on the
+// right from the first screen, then proof, details, a comparison, reviews and
+// questions down the page. Its texts are the `showcase` in the front matter.
+import { getEntries, type CollectionEntry } from "astro:content";
+import Gallery from "./Gallery.astro";
+import BookingPanel from "./BookingPanel.astro";
+import GuestReviews from "./GuestReviews.astro";
+import MeetingMap from "./MeetingMap.astro";
+import Shot from "./Shot.astro";
+import TourPrice from "./TourPrice.astro";
+import FromPrice from "./FromPrice.astro";
+import { cancellationDefault, categoryName, cities, paths } from "../lib/site";
+import { faqFromBody } from "../lib/seo";
+
+interface Props { exp: CollectionEntry<"experiences"> }
+const { exp } = Astro.props;
+const d = exp.data;
+const show = d.showcase;
+const go = paths(d.city);
+const intro = (exp.body ?? "").split(/^## /m)[0].trim().split(/\n\s*\n/);
+const faq = faqFromBody(exp.body);
+const cancellation = d.cancellationPolicy ?? cancellationDefault;
+const last = d.images.filter((i) => "photo" in i).at(-1)!;
+const tour = d.category === "tours";
+const kind = tour ? "tour" : d.category === "food" ? "class" : "workshop";
+// This one first, then the ones its front matter compares it with.
+const rivals = (await getEntries(show.versus.map((id) => ({ collection: "experiences" as const, id })))).filter(Boolean);
+const compared = [exp, ...rivals];
+const rows = [
+  [tour ? "You travel" : "You make", (e: typeof exp) => e.data.showcase.compare[0]],
+  [tour ? "You see" : "You work with", (e: typeof exp) => e.data.showcase.compare[1]],
+  ["When", (e: typeof exp) => e.data.showcase.when],
+  ["Length", (e: typeof exp) => e.data.durationLabel],
+] as const;
+---
+<div class="wrap">
+  <p class="crumb sx-crumb">
+    <a href={go.home}>{d.city === "rome" ? "Home" : cities[d.city].name}</a> / <a href={go.category(d.category)}>{categoryName(d.category)}</a>
+  </p>
+
+  <div class="sx-top">
+    <div class="sx-media"><Gallery images={d.images} title={d.title} slides /></div>
+    <div class="sx-buy">
+      {d.partnerRating && (
+        <a class="sx-rate" href="#reviews">
+          <span aria-hidden="true">{"★".repeat(Math.round(d.partnerRating.rating))}</span>
+          <b>{d.partnerRating.rating.toFixed(1)}</b>
+          <u>{d.partnerRating.count} {d.partnerRating.site} reviews of the studio</u>
+        </a>
+      )}
+      <h1>{d.title}</h1>
+      <p class="sx-blurb">{d.blurb}</p>
+      <ul class="sx-checks">{show.points.map((p) => <li>{p}</li>)}</ul>
+      <BookingPanel exp={exp} />
+    </div>
+  </div>
+</div>
+
+<div class="sx-strip">
+  <ul class="wrap">
+    <li><b>{d.durationLabel}</b><span>{show.when}</span></li>
+    {show.strip.map((s) => <li><b>{s.title}</b><span>{s.text}</span></li>)}
+  </ul>
+</div>
+
+<div class="wrap sx-body">
+  <section class="sx-info">
+    <h2>What you do</h2>
+    <div class="sx-tabs">
+      <input type="radio" name="sx-tab" id="sx-t1" checked /><label for="sx-t1">The {kind}</label>
+      <input type="radio" name="sx-tab" id="sx-t2" /><label for="sx-t2">Included</label>
+      <input type="radio" name="sx-tab" id="sx-t3" /><label for="sx-t3">Cancellation</label>
+      <div class="sx-pane">{intro.map((p) => <p>{p}</p>)}</div>
+      <div class="sx-pane"><ul class="sx-checks">{d.included.map((i) => <li>{i}</li>)}</ul></div>
+      <div class="sx-pane"><p>{cancellation}</p></div>
+    </div>
+  </section>
+
+  {show.story.map((s) => (
+    <section class="sx-story">
+      <div class="sx-pic"><Shot image={{ photo: s.photo }} alt={s.alt} sizes="(max-width: 800px) 92vw, 620px" /></div>
+      <div class="sx-txt"><h2>{s.title}</h2><p>{s.text}</p></div>
+    </section>
+  ))}
+
+  {rivals.length > 0 && (
+    <section>
+      <h2>Which {kind} is yours?</h2>
+      <div class="sx-scroll">
+        <table class="sx-cmp">
+          <thead><tr><td></td>{compared.map((e) => <th scope="col">{e.id === exp.id ? e.data.title : <a href={go.experience(e.id)}>{e.data.title}</a>}</th>)}</tr></thead>
+          <tbody>
+            {rows.map(([label, value]) => <tr><th scope="row">{label}</th>{compared.map((e) => <td>{value(e)}</td>)}</tr>)}
+            <tr><th scope="row">Price</th>{compared.map((e) => <td>{e.data.golfCart ? <FromPrice tour={e.data.golfCart} /> : <TourPrice slug={e.id} price={e.data.price!} unit={e.data.unit} priceFor={e.data.priceFor} perWord />}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <GuestReviews slug={exp.id} partner={d.partnerRating} />
+  <p class="sx-again"><a class="btn" href="#bookingBox">See the calendar</a></p>
+
+  {d.meetingCoords && d.meetingPoint && <MeetingMap coords={d.meetingCoords} address={d.meetingPoint} title={d.title} />}
+
+  {faq.length > 0 && (
+    <section class="sx-faq">
+      <div class="sx-pic"><Shot image={last} alt="" sizes="(max-width: 800px) 92vw, 620px" /></div>
+      <div>
+        <h2>Good to know</h2>
+        {faq.map(({ q, a }) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </section>
+  )}
+
+</div>
+
+<style>
+  h2, .sx-body :global(.gr h2), .sx-body :global(.meet h2) { font-size: clamp(28px, 3.4vw, 44px); margin-bottom: 18px; }
+  .sx-crumb { opacity: 1; color: var(--muted); padding: 18px 0 14px; }
+  .sx-top { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; padding-bottom: 44px; }
+  .sx-buy h1 { font-size: clamp(32px, 3.6vw, 50px); }
+  .sx-rate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; font-size: 14px; }
+  .sx-rate span { color: var(--yellow-deep); letter-spacing: 1px; }
+  .sx-rate u { text-underline-offset: 3px; }
+  .sx-blurb { margin: 12px 0 14px; font-size: 16px; color: var(--ink-2); }
+  .sx-checks { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 7px; }
+  .sx-checks li { position: relative; padding-left: 27px; }
+  .sx-checks li::before { content: "✓"; position: absolute; left: 0; top: 3px; width: 17px; height: 17px; border-radius: 99px; background: var(--ink); color: var(--paper); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
+
+  /* The shared gallery, drawn as one large frame with its thumbnails beside it. */
+  .sx-media :global(.wrap) { padding: 0; }
+  @media (min-width: 701px) {
+    .sx-media { position: sticky; top: calc(var(--header-h) + 16px); }
+    .sx-media :global(.mosaic-frame) { width: auto; }
+    .sx-media :global(.mosaic) { grid-template: repeat(3, minmax(0, 1fr)) / 88px minmax(0, 1fr); gap: 10px; height: min(720px, calc(100svh - var(--header-h) - 40px)); min-height: 440px; }
+    .sx-media :global(.mosaic .tile) { display: block; aspect-ratio: auto; min-height: 0; border-radius: var(--r-sm); }
+    .sx-media :global(.mosaic .tile:first-child) { grid-area: 1 / 2 / -1 / 3; border-radius: var(--r-lg); }
+    .sx-media :global(.mosaic .tile:nth-child(n+5)), .sx-media :global(.slide-line) { display: none; }
+    .sx-media :global(.sound) { left: 112px; }
+  }
+
+  .sx-strip { background: var(--tone-2); }
+  .sx-strip ul { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 28px; padding-block: 22px; }
+  .sx-strip li { display: grid; gap: 2px; align-content: start; }
+  .sx-strip span { font-size: 13.5px; color: var(--muted); }
+
+  .sx-body { display: grid; gap: clamp(48px, 6vw, 84px); padding-block: clamp(44px, 5vw, 72px); }
+  .sx-body > * { min-width: 0; }
+  .sx-body :global(.meet) { margin: 0; }
+  .sx-info { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px 48px; }
+  .sx-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-content: start; }
+  .sx-tabs input { position: absolute; opacity: 0; pointer-events: none; }
+  .sx-tabs label { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 99px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .sx-tabs input:checked + label { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .sx-tabs input:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .sx-pane { display: none; order: 1; width: 100%; padding-top: 14px; font-size: 16px; line-height: 1.7; max-width: 66ch; }
+  .sx-pane p + p { margin-top: 12px; }
+  #sx-t1:checked ~ .sx-pane:nth-of-type(1), #sx-t2:checked ~ .sx-pane:nth-of-type(2), #sx-t3:checked ~ .sx-pane:nth-of-type(3) { display: block; }
+
+  .sx-story { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--r-lg); overflow: hidden; background: var(--tone); }
+  .sx-story:nth-of-type(odd) .sx-pic { order: 1; }
+  .sx-story + .sx-story { margin-top: calc(clamp(48px, 6vw, 84px) * -1 + 16px); }
+  .sx-pic { height: clamp(300px, 36vw, 480px); overflow: hidden; }
+  .sx-pic :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .sx-txt { align-self: center; padding: clamp(24px, 4vw, 60px); }
+  .sx-txt h2 { margin-bottom: 14px; }
+  .sx-txt p { font-size: 17px; line-height: 1.6; max-width: 46ch; }
+
+  .sx-scroll { overflow-x: auto; }
+  .sx-cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .sx-cmp th, .sx-cmp td { padding: 14px 18px; text-align: left; vertical-align: top; }
+  .sx-cmp tbody tr { border-top: 1px solid var(--hair); }
+  .sx-cmp thead th { font: 400 20px/1.05 var(--disp); text-transform: uppercase; }
+  .sx-cmp thead a { text-decoration: none; }
+  .sx-cmp tbody th { padding-left: 0; color: var(--muted); font-weight: 600; width: 20%; }
+  .sx-cmp tr > :nth-child(2) { background: var(--ink); color: var(--paper); width: 40%; }
+  .sx-cmp thead tr > :nth-child(2) { border-radius: var(--r-md) var(--r-md) 0 0; }
+  .sx-cmp tbody tr:last-child > :nth-child(2) { border-radius: 0 0 var(--r-md) var(--r-md); }
+
+  .sx-again { text-align: center; margin-top: calc(clamp(48px, 6vw, 84px) * -1 + 20px); }
+  .sx-faq { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(24px, 4vw, 60px); align-items: start; }
+  .sx-faq .sx-pic { border-radius: var(--r-lg); }
+  details { border-bottom: 1px solid var(--hair); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; font-weight: 700; font-size: 16px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 22px; font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { padding-bottom: 18px; line-height: 1.65; max-width: 60ch; }
+
+  @media (max-width: 960px) {
+    .sx-top { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 28px; }
+    .sx-media { position: static; }
+    .sx-strip ul { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 800px) {
+    .sx-info, .sx-story, .sx-faq { grid-template-columns: minmax(0, 1fr); }
+    .sx-story:nth-of-type(odd) .sx-pic { order: 0; }
+    .sx-faq .sx-pic { display: none; }
+    .sx-cmp { font-size: 13.5px; }
+    .sx-cmp th, .sx-cmp td { padding: 11px 10px; }
+    .sx-cmp thead th { font-size: 16px; }
+  }
+
+  /* Phones: one picture across the screen with stars and title under it, and
+     everything after drawn small enough to take in without much scrolling. */
+  @media (max-width: 700px) {
+    .sx-crumb { display: none; }
+    h2, .sx-body :global(.gr h2), .sx-body :global(.meet h2) { font-size: 24px; margin-bottom: 12px; }
+
+    .sx-media :global(.mosaic-wrap) { padding: 0; }
+    .sx-media :global(.mosaic-frame) { width: auto; margin-inline: calc(var(--pad) * -1); }
+    .sx-media :global(.mosaic) { gap: 0; margin: 0; padding: 0; scroll-padding: 0; }
+    .sx-media :global(.mosaic .tile) { flex: 0 0 100%; width: 100%; height: min(100vw, 50svh); border-radius: 0; scroll-snap-stop: always; }
+    .sx-media :global(.slide-line) { height: 2px; background: var(--hair); overflow: hidden; }
+    .sx-media :global(.slide-line i) { display: block; height: 100%; background: var(--ink); }
+    .sx-media :global(.mosaic-actions) { position: absolute; inset: auto 12px 14px; margin: 0; justify-content: space-between; pointer-events: none; }
+    .sx-media :global(.mosaic-actions button) { pointer-events: auto; padding: 7px 12px; font-size: 11.5px; box-shadow: none; border-color: transparent; }
+    .sx-media :global(.mosaic-actions button::after) { content: ""; position: absolute; inset: -6px 0; }
+    .sx-media :global(.mosaic-actions button) { position: relative; }
+    .sx-media :global(.mosaic-actions button:last-child) { margin-left: auto; }
+
+    .sx-top { gap: 4px; padding-bottom: 20px; }
+    .sx-rate { font-size: 12.5px; min-height: 40px; gap: 6px; }
+    .sx-buy h1 { font-size: 27px; }
+    .sx-blurb { margin: 6px 0 10px; font-size: 14px; }
+    .sx-checks { gap: 4px; margin-bottom: 14px; font-size: 13.5px; }
+    .sx-checks li { padding-left: 22px; }
+    .sx-checks li::before { width: 14px; height: 14px; line-height: 14px; font-size: 8.5px; }
+
+    /* The booking box, one size down. */
+    .sx-buy :global(.book) { scroll-margin-top: var(--header-h); }
+    .sx-buy :global(.book h3) { font-size: 19px; }
+    .sx-buy :global(.book-price .v) { font-size: 32px; }
+    .sx-buy :global(.rq-card) { gap: 16px; }
+    .sx-buy :global(.rq-sec) { gap: 8px; }
+    .sx-buy :global(.rq h3 small) { font-size: 10px; margin-top: 4px; }
+    .sx-buy :global(.rq-step) { padding: 5px 12px; }
+    .sx-buy :global(.rq-cal) { padding: 8px 6px; }
+    .sx-buy :global(.rq-hd) { margin-bottom: 4px; }
+    .sx-buy :global(.rq-hd b) { font-size: 17px; }
+    .sx-buy :global(.rq-grid) { gap: 2px; }
+    .sx-buy :global(.rq-grid button) { aspect-ratio: auto; height: 40px; font-size: 14px; }
+    .sx-buy :global(.rq-total) { font-size: 32px; }
+
+    /* One slim floating bar in place of the full-width band. */
+    .sx-buy :global(.mbar) { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px 5px 5px 16px; border-radius: 14px; box-shadow: 0 10px 28px -8px rgba(10, 10, 10, .5); }
+    .sx-buy :global(.mbar .p>span), .sx-buy :global(.mbar .p small) { display: none; }
+    .sx-buy :global(.mbar .p b) { font-size: 21px; }
+    .sx-buy :global(.mbar .btn) { min-height: 44px; padding: 0 20px; font-size: 14px; }
+
+    .sx-strip ul { gap: 10px 16px; padding-block: 14px; font-size: 13px; }
+    .sx-strip span { font-size: 12px; }
+    .sx-body { gap: 36px; padding-block: 30px; }
+    .sx-info { gap: 0; }
+    .sx-tabs { gap: 5px; }
+    .sx-tabs label { padding: 0 13px; font-size: 13px; min-height: 40px; }
+    .sx-pane { font-size: 14px; line-height: 1.6; padding-top: 8px; }
+    .sx-pane p + p { margin-top: 8px; }
+    .sx-story { grid-template-columns: 2fr 3fr; }
+    .sx-story:nth-of-type(odd) { grid-template-columns: 3fr 2fr; }
+    .sx-story:nth-of-type(odd) .sx-pic { order: 1; }
+    .sx-story + .sx-story { margin-top: -26px; }
+    .sx-story .sx-pic { height: 100%; min-height: 190px; position: relative; }
+    .sx-story .sx-pic :global(img) { position: absolute; inset: 0; }
+    .sx-txt { padding: 16px; }
+    .sx-txt h2 { font-size: 20px; margin-bottom: 8px; }
+    .sx-txt p { font-size: 13.5px; line-height: 1.5; }
+    .sx-cmp { font-size: 12.5px; }
+    .sx-cmp th, .sx-cmp td { padding: 8px; }
+    .sx-cmp thead th { font-size: 14px; }
+    /* Room for two side by side: the second comparison is left to wider screens. */
+    .sx-cmp tr > :nth-child(4) { display: none; }
+    .sx-again { margin-top: -18px; }
+    .sx-again .btn { padding: 12px 24px; font-size: 14px; }
+    summary { min-height: 46px; font-size: 14px; }
+    details p { font-size: 13.5px; padding-bottom: 12px; }
+  }
+</style>

@@ -1,15 +1,11 @@
 ---
 import type { GetStaticPaths } from "astro";
-import { getCollection, render } from "astro:content";
+import { getCollection } from "astro:content";
 import Base from "../../../layouts/Base.astro";
-import GuestReviews from "../../../components/GuestReviews.astro";
-import Gallery from "../../../components/Gallery.astro";
+import ExperienceShowcase from "../../../components/ExperienceShowcase.astro";
 import Rail from "../../../components/Rail.astro";
-import BookingPanel from "../../../components/BookingPanel.astro";
-import MeetingMap from "../../../components/MeetingMap.astro";
-import JournalCard from "../../../components/JournalCard.astro";
 import { getImage } from "astro:assets";
-import { cancellationDefault, cardImage, categoryName, cities, cityParam, experienceIdsFor, inCity, money, newestFirst, paths } from "../../../lib/site";
+import { cardImage, categoryName, cities, cityParam, inCity, money, paths } from "../../../lib/site";
 import { photo } from "../../../lib/images";
 import { experienceSchema } from "../../../lib/seo";
 
@@ -22,14 +18,13 @@ const { exp } = Astro.props;
 const d = exp.data;
 const city = cities[d.city];
 const go = paths(city.id);
-const { Content } = await render(exp);
 const all = (await getCollection("experiences")).filter(inCity(city.id)).sort((a, b) => a.data.order - b.data.order);
-const related = all.filter((e) => e.data.category === d.category && e.id !== exp.id).slice(0, 4);
-const catalogue = new Set(all.map((e) => e.id));
-// Articles that send readers here, newest first: the page links back to them.
-const stories = newestFirst((await getCollection("journal")).filter(inCity(city.id)))
-  .filter((post) => experienceIdsFor(post, catalogue).includes(exp.id))
-  .slice(0, 3);
+// Four other things to do: its own category first, then the first of every
+// other category, so a short category is topped up with some variety.
+const others = all.filter((e) => e.id !== exp.id);
+const firstOfCategory = (e: typeof exp) => others.find((o) => o.data.category === e.data.category) === e;
+const rank = (e: typeof exp) => (e.data.category === d.category ? 0 : firstOfCategory(e) ? 1 : 2);
+const related = others.toSorted((a, b) => rank(a) - rank(b)).slice(0, 4);
 const url = new URL(go.experience(exp.id), Astro.site).href;
 const still = cardImage(d.images);
 const image = "photo" in still
@@ -59,46 +54,7 @@ const schema = experienceSchema({
 });
 ---
 <Base title={pageTitle} description={description} active={d.category} schema={schema} image={image}>
-  <div class="wrap">
-    <header class="dhead">
-      <p class="crumb" style="opacity:1;color:var(--muted)">
-        <a href={go.home}>{city.id === "rome" ? "Home" : city.name}</a> / <a href={go.category(d.category)}>{categoryName(d.category)}</a>
-      </p>
-      <h1 style="font-size:clamp(28px,4.6vw,54px)">{d.title}</h1>
-      <p style="margin-top:10px;color:var(--muted);font-size:15px;font-weight:500">{d.blurb}</p>
-    </header>
-  </div>
-
-  <Gallery images={d.images} title={d.title} />
-
-  <div class="wrap">
-    <div class="detail">
-      <div>
-
-        <dl class="facts">
-          <div><dt>Length</dt><dd>{d.durationLabel}</dd></div>
-          {d.maxGuests && <div><dt>Group size</dt><dd>Up to {d.maxGuests}</dd></div>}
-          {d.languages && <div><dt>Languages</dt><dd>{d.languages}</dd></div>}
-          {d.meetingPoint && <div><dt>Meeting point</dt><dd>{d.meetingPoint}</dd></div>}
-        </dl>
-
-        <div class="prose">
-          <h2>What you do</h2>
-          <Content />
-          <h2>Included</h2>
-          <ul class="incl">{d.included.map((i) => <li>{i}</li>)}</ul>
-          {d.liveBooking && <GuestReviews slug={exp.id} partner={d.partnerRating} />}
-          <h2>Cancellation</h2>
-          <p>{d.cancellationPolicy ?? cancellationDefault}</p>
-          {d.meetingCoords && d.meetingPoint && (
-            <MeetingMap coords={d.meetingCoords} address={d.meetingPoint} title={d.title} />
-          )}
-        </div>
-      </div>
-
-      <BookingPanel exp={exp} />
-    </div>
-  </div>
+  <ExperienceShowcase exp={exp} />
 
   <script
     is:inline
@@ -123,17 +79,8 @@ const schema = experienceSchema({
     });
   </script>
 
-  {stories.length > 0 && (
-    <section class="rail">
-      <div class="wrap">
-        <div class="rail-head"><div><h2>From the Journal</h2></div></div>
-        <div class="track">{stories.map((post) => <JournalCard post={post} />)}</div>
-      </div>
-    </section>
-  )}
-
   {related.length > 0 && (
-    <Rail title={`More ${categoryName(d.category)}`} items={related} href={go.category(d.category)} tone="tone" />
+    <Rail title="More to do" items={related} total={all.length} href={go.category("all")} tone="tone" />
   )}
 </Base>
 

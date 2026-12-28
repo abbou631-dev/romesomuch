@@ -10,10 +10,10 @@
 import "../styles/booking-box.css";
 import { phoneCodes } from "../lib/site";
 
-interface Props { slug: string; title: string; maxGuests?: number | null }
-const { slug, title, maxGuests = null } = Astro.props;
+interface Props { slug: string; title: string; maxGuests?: number | null; minAge?: number | null }
+const { slug, title, maxGuests = null, minAge = null } = Astro.props;
 ---
-<div class="rq" data-tb={slug} data-cap={maxGuests ?? 10}>
+<div class="rq" data-tb={slug} data-cap={maxGuests ?? 10} data-ages={minAge ? `ages ${minAge}+` : "all ages"}>
   <div class="rq-card" data-form>
     <section class="rq-sec">
       <h3>Guests<small data-paxhint>all ages</small></h3>
@@ -248,7 +248,7 @@ const { slug, title, maxGuests = null } = Astro.props;
       $<HTMLButtonElement>('[data-g="1"]').disabled = state.guests >= cap();
       if (t) {
         $("[data-paxhint]").textContent = t.tiers ? `private group · up to ${t.maxGuests}`
-          : t.unit === "group" ? `private boat · up to ${t.maxGuests} guests` : `1–${t.maxGuests} guests · all ages`;
+          : t.unit === "group" ? `private boat · up to ${t.maxGuests} guests` : `1–${t.maxGuests} guests · ${root.dataset.ages}`;
         const pay = verify() ? "My card is authorised now and charged only when you confirm availability; if you cannot, nothing is charged."
           : allOnline() ? "I pay the full price now." : `I pay ${depositWord()} now and the balance on the day.`;
         const ids = verify() ? " The names and dates of birth I give match each passport, and everyone brings a valid ID." : "";

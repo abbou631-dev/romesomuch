@@ -1,73 +1,193 @@
 ---
+import { Image } from "astro:assets";
+import { photo } from "../lib/images";
+import partnerReviews from "../data/partner-reviews.json";
 // Reviews guests left on the site (src/pages/review.astro), once the owner
 // published them in CRM Tour → Recensioni. Loaded in the browser from
-// /api/tours/reviews, so a new review shows without a rebuild. With none
-// published, the section shows only the partner's own public rating, if the
-// experience has one (partnerRating in its front matter), or stays hidden.
+// /api/tours/reviews, so a new review shows without a rebuild. Everything is
+// read here: no link sends the reader to another site. With none published,
+// the section shows only the partner's own public rating, if the experience
+// has one (partnerRating in its front matter), or stays hidden.
+// Under the guests' own come the reviews the partner's guests wrote elsewhere and
+// agreed to share (src/data/partner-reviews.json, photos in src/assets/reviews):
+// copied word for word (only the provider's name becomes "[The studio]": the site
+// never names who runs an experience), each with its source and the workshop it is about.
 interface Props {
   slug: string;
-  partner?: { name: string; site: string; rating: number; count: number; url: string } | null;
+  partner?: { reviews: string; site: string; rating: number; count: number; checked: string } | null;
 }
 const { slug, partner = null } = Astro.props;
+interface Shared {
+  name: string; place?: string; date: string; about?: string; rating: number; title: string; body: string;
+  lang?: string; translation?: string; photos?: { file: string; alt: string }[];
+}
+// Longer than this, a phone shows the start and a "Read more" button.
+const LONG = 200;
+const WORKSHOPS: Record<string, string> = {
+  "roman-mosaic-class": "Roman mosaic workshop",
+  "micromosaic-jewelry-class": "Micromosaic workshop",
+};
+const every = (partner && (partnerReviews as Record<string, Shared[]>)[partner.reviews]) || [];
+// On the micromosaic page its own reviews lead; most are about the Roman mosaic.
+const shared = slug === "micromosaic-jewelry-class"
+  ? [...every].sort((a, b) => Number(b.about === slug) - Number(a.about === slug))
+  : every;
 ---
-<section class="gr" data-gr={slug} hidden={!partner}>
+<section class="gr" id="reviews" data-gr={slug} hidden={!partner}>
   <h2>What guests say</h2>
-  {partner && (
-    <p class="gr-partner">
-      <span class="gr-st" aria-hidden="true">{"★".repeat(Math.round(partner.rating))}</span>
-      {" "}{partner.name}, where this takes place, is rated <strong>{partner.rating.toFixed(1)} out of 5</strong> on {partner.site} from {partner.count} reviews.
-      {" "}<a href={partner.url} target="_blank" rel="noopener">Read them on {partner.site}</a>
-    </p>
-  )}
-  <p class="gr-sum" data-gr-sum></p>
-  <ul class="gr-list" data-gr-list></ul>
+  <div class="gr-top">
+    {partner && (
+      <div class="gr-score">
+        <b class="tnum">{partner.rating.toFixed(1)}</b>
+        <p>
+          <span class="gr-st" role="img" aria-label={`${partner.rating.toFixed(1)} out of 5`}>{"★".repeat(Math.round(partner.rating))}</span>
+          <strong>The studio that hosts you</strong>
+          <small>{partner.count} reviews on {partner.site}, {partner.checked}</small>
+        </p>
+      </div>
+    )}
+    <div class="gr-score" data-gr-sum hidden>
+      <b class="tnum" data-gr-avg></b>
+      <p><span class="gr-st" data-gr-stars aria-hidden="true"></span><strong>Booked with RomeSoMuch</strong><small data-gr-count></small></p>
+    </div>
+  </div>
+  {shared.length > 0 && <p class="gr-note">A selection of reviews the studio's guests left on {partner!.site}.</p>}
+  <ul class="gr-list" data-gr-list>
+    {shared.map((rv) => (
+      <li class:list={{ "gr-long": rv.body.length + (rv.translation?.length ?? 0) > LONG }}>
+        {rv.photos && (
+          <div class="gr-pics">
+            {rv.photos.map((ph) => <Image src={photo(ph.file)} alt={ph.alt} widths={[320, 640]} sizes="(max-width: 640px) 92vw, 300px" loading="lazy" />)}
+          </div>
+        )}
+        <span class="gr-who">{rv.name}{rv.place && <small>{rv.place}</small>}</span>
+        <span class="gr-when">{partner!.site} · {rv.date}</span>
+        <span class="gr-st" role="img" aria-label={`${rv.rating} out of 5`}>{"★".repeat(rv.rating) + "☆".repeat(5 - rv.rating)}</span>
+        <h3 lang={rv.lang}>{rv.title}</h3>
+        <p lang={rv.lang}>{rv.body}</p>
+        {rv.translation && <p class="gr-tr"><b>In English:</b> {rv.translation}</p>}
+        <button class="gr-read" type="button" aria-expanded="false">Read more</button>
+        {rv.about && <span class="gr-about">{WORKSHOPS[rv.about]}</span>}
+      </li>
+    ))}
+  </ul>
 </section>
 
 <style>
   /* The list is built in the browser, so its items carry no scope attribute. */
-  .gr-sum { font-weight: 600; margin: -4px 0 14px; }
-  .gr-sum:empty { display: none; }
-  .gr-partner { margin: -4px 0 14px; }
-  .gr-partner a { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+  .gr { scroll-margin-top: calc(var(--header-h) + 20px); }
+  .gr-top { display: flex; flex-wrap: wrap; gap: 14px 44px; margin-bottom: 20px; }
+  .gr-score { display: flex; align-items: center; gap: 14px; }
+  .gr-score b { font: 400 54px/1 var(--disp); }
+  .gr-score p { display: grid; gap: 1px; margin: 0; line-height: 1.4; }
+  .gr-score strong { font-size: 14.5px; }
+  .gr-score small { font-size: 13px; color: var(--muted); }
   .gr :global(.gr-st) { color: var(--yellow-deep); letter-spacing: 1px; }
-  .gr-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-  .gr-list :global(li) { border: 1px solid var(--hair); border-radius: var(--r-md); padding: 14px 16px; margin: 0; }
+  .gr-list { list-style: none; padding: 0; margin: 0; columns: 4 250px; column-gap: 12px; }
+  .gr-list :global(li) { break-inside: avoid; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--surface); padding: 16px 18px; margin: 0 0 12px; }
   .gr-list :global(li::before) { content: none; }
-  .gr-list :global(p) { margin: 6px 0 8px; white-space: pre-line; }
-  .gr :global(.gr-who) { font-size: 13px; color: var(--muted); font-weight: 600; }
-  .gr :global(.gr-more) { margin-top: 10px; }
+  .gr-list :global(p) { margin: 6px 0 0; font-size: 14.5px; line-height: 1.55; white-space: pre-line; }
+  .gr-list :global(.gr-who) { display: block; font-weight: 700; font-size: 14px; }
+  .gr-list :global(.gr-when) { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .gr-note { margin: -6px 0 16px; font-size: 13.5px; color: var(--muted); }
+  .gr-who small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); }
+  .gr-list h3 { font: 700 15.5px/1.35 var(--body); text-transform: none; margin: 8px 0 0; }
+  .gr-list .gr-tr { padding-top: 8px; border-top: 1px solid var(--hair); color: var(--muted); }
+  .gr-about { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 99px; background: var(--tone); font-size: 12px; font-weight: 600; }
+  .gr-pics { display: flex; gap: 2px; margin: -16px -18px 14px; height: 230px; border-radius: 11px 11px 0 0; overflow: hidden; }
+  .gr-pics img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+  .gr :global(.gr-more) { display: flex; margin: 12px auto 0; }
+  .gr :global(.gr-read) { display: none; }
+
+  /* Phones: two narrow columns of small cards. */
+  @media (max-width: 700px) {
+    .gr-top { margin-bottom: 12px; }
+    .gr-score { gap: 10px; }
+    .gr-score b { font-size: 40px; }
+    .gr-score strong { font-size: 13px; }
+    .gr-score small, .gr-note { font-size: 12px; }
+    .gr-note { margin: -4px 0 10px; }
+    .gr-list { columns: 2; column-gap: 8px; margin-inline: -8px; }
+    .gr-list :global(li) { padding: 11px 11px 12px; margin-bottom: 8px; border-radius: 10px; }
+    .gr-list :global(p) { font-size: 12.5px; line-height: 1.45; margin-top: 4px; }
+    .gr-list :global(.gr-who) { font-size: 13px; overflow-wrap: anywhere; }
+    .gr-who small, .gr-list :global(.gr-when) { font-size: 11px; }
+    .gr-list :global(.gr-when) { margin-bottom: 2px; }
+    .gr-list :global(.gr-st) { font-size: 12.5px; }
+    .gr-list h3 { font-size: 13px; margin-top: 2px; }
+    .gr-about { margin-top: 8px; padding: 3px 8px; font-size: 10.5px; }
+    .gr-pics { height: 120px; margin: -11px -11px 9px; border-radius: 9px 9px 0 0; }
+    .gr-pics img + img { display: none; }
+    .gr-list :global(.gr-long:not(.gr-open) p) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+    .gr-list :global(.gr-long .gr-read) { display: block; padding: 8px 0 4px; border: 0; background: none; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .gr :global(.gr-more) { padding: 12px 22px; font-size: 14px; }
+  }
 </style>
 
 <script>
+  const FIRST = 8;
   const stars = (n: number) => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
   const month = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const make = (tag: string, className: string, text: string) => {
+    const el = document.createElement(tag);
+    el.className = className; el.textContent = text;
+    return el;
+  };
+  // Everything is in the page; past the first few it waits for the button.
+  const fold = (root: HTMLElement) => {
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-gr-list] > li")];
+    if (cards.length <= FIRST) return;
+    cards.slice(FIRST).forEach((li) => (li.hidden = true));
+    const more = make("button", "btn ghost gr-more", "Show more reviews") as HTMLButtonElement;
+    more.type = "button";
+    more.addEventListener("click", () => {
+      const waiting = cards.filter((li) => li.hidden);
+      waiting.slice(0, FIRST).forEach((li) => (li.hidden = false));
+      if (waiting.length <= FIRST) more.remove();
+    });
+    root.append(more);
+  };
   document.querySelectorAll<HTMLElement>("[data-gr]").forEach(async (root) => {
+    root.addEventListener("click", (e) => {
+      const read = (e.target as HTMLElement).closest<HTMLElement>(".gr-read");
+      if (!read) return;
+      const open = read.closest("li")!.classList.toggle("gr-open");
+      read.textContent = open ? "Show less" : "Read more";
+      read.setAttribute("aria-expanded", String(open));
+    });
     try {
       const r = await fetch(`/api/tours/reviews?tour=${encodeURIComponent(root.dataset.gr!)}`);
       if (!r.ok) return;
       const data = await r.json();
       if (!data.count) return;
-      root.querySelector("[data-gr-sum]")!.innerHTML =
-        `<span class="gr-st" aria-hidden="true">${stars(data.average)}</span> ${data.average.toFixed(1)} out of 5 · ${data.count} review${data.count === 1 ? "" : "s"} from guests who booked here`;
-      const list = root.querySelector("[data-gr-list]")!;
-      data.reviews.forEach((rv: any, i: number) => {
+      const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+      $("[data-gr-avg]").textContent = data.average.toFixed(1);
+      $("[data-gr-stars]").textContent = stars(data.average);
+      $("[data-gr-count]").textContent = `${data.count} review${data.count === 1 ? "" : "s"} from guests who took part`;
+      $("[data-gr-sum]").hidden = false;
+      const list = $("[data-gr-list]");
+      const own = data.reviews.map((rv: any) => {
         const li = document.createElement("li");
-        if (i >= 4) li.hidden = true;
-        const st = document.createElement("span");
-        st.className = "gr-st"; st.textContent = stars(rv.rating); st.setAttribute("aria-label", `${rv.rating} out of 5`);
-        const p = document.createElement("p"); p.textContent = rv.body;
-        const who = document.createElement("span");
-        who.className = "gr-who"; who.textContent = [rv.name, rv.country, month(rv.month)].filter(Boolean).join(" · ");
-        li.append(st, p, who);
-        list.append(li);
+        const st = make("span", "gr-st", stars(rv.rating));
+        st.setAttribute("role", "img");
+        st.setAttribute("aria-label", `${rv.rating} out of 5`);
+        li.append(
+          make("span", "gr-who", [rv.name, rv.country].filter(Boolean).join(", ")),
+          make("span", "gr-when", `Verified booking · ${month(rv.month)}`),
+          st,
+          make("p", "", rv.body),
+        );
+        if (rv.body.length > 200) {
+          const read = make("button", "gr-read", "Read more") as HTMLButtonElement;
+          read.type = "button";
+          li.classList.add("gr-long");
+          li.append(read);
+        }
+        return li;
       });
-      if (data.reviews.length > 4) {
-        const more = document.createElement("button");
-        more.type = "button"; more.className = "btn ghost gr-more"; more.textContent = `Show all ${data.reviews.length} reviews`;
-        more.addEventListener("click", () => { list.querySelectorAll("li").forEach((li) => (li.hidden = false)); more.remove(); });
-        root.append(more);
-      }
+      list.prepend(...own);
       root.hidden = false;
-    } catch { /* no reviews shown */ }
+    } catch { /* only the shared reviews, if any */ }
+    finally { fold(root); }
   });
 </script>

@@ -29,6 +29,31 @@ included:
   - A route planned around what you want to see
   - Availability checked by us before your card is charged
 cancellationPolicy: Your card is charged only when we confirm availability. Free cancellation up to 30 days before the start; 50% refunded up to 48 hours before; no refund after that, as the tickets are issued in your names.
+showcase:
+  when: "Monday to Saturday, at the time you ask for"
+  points:
+    - "A guide for your group only"
+    - "A route planned around you"
+    - "You ask for the start time"
+    - "Card charged only once we confirm"
+  strip:
+    - title: "Private guide"
+      text: "Only your group, up to 10"
+    - title: "You choose the time"
+      text: "We book as close as we can"
+    - title: "Pay when confirmed"
+      text: "Card authorised, not charged"
+  compare: ["On foot, with a private guide", "Gallery of Maps, Raphael Rooms, Sistine Chapel"]
+  versus: [private-colosseum-tour]
+  story:
+    - title: "A route, not a maze"
+      text: "Your guide chooses the way through, from the ancient statues of the Pio-Clementino to the Gallery of Maps and the Raphael Rooms."
+      photo: vatican-statue-gallery
+      alt: "A gallery of ancient statues in the Vatican Museums"
+    - title: "The Sistine Chapel, explained"
+      text: "Talking is not allowed inside, so your guide explains Michelangelo's ceiling and the Last Judgement before you walk in."
+      photo: sistine-chapel-ceiling-last-judgement
+      alt: "The ceiling of the Sistine Chapel and the Last Judgement"
 ---
 
 The Vatican Museums are some of the largest in the world, and without a plan most visitors spend their time in queues and corridors. On a private tour your guide is there for your group only: they choose the route, set the pace around you and explain what you are looking at, from the ancient statues of the Pio-Clementino courtyard to the Gallery of Maps and the Raphael Rooms.

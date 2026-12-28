@@ -7,9 +7,11 @@ interface Props {
   sub?: string;
   href?: string;
   items: CollectionEntry<"experiences">[];
+  /** How many "See all" leads to, when the rail shows only some of them. */
+  total?: number;
   tone?: "" | "tone" | "tone-2" | "dark";
 }
-const { title, sub, href, items, tone = "" } = Astro.props;
+const { title, sub, href, items, total = items.length, tone = "" } = Astro.props;
 ---
 <section class={`rail ${tone}`}>
   <div class="wrap">
@@ -18,7 +20,7 @@ const { title, sub, href, items, tone = "" } = Astro.props;
         <h2>{title}</h2>
         {sub && <p class="sub">{sub}</p>}
       </div>
-      {href && <a class="see" href={href}>See all {items.length}</a>}
+      {href && <a class="see" href={href}>See all {total}</a>}
     </div>
     <div class="track">
       {items.map((exp) => <Card exp={exp} />)}

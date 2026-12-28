@@ -17,12 +17,39 @@ images:
     video: /media/private-colosseum-tour.mp4
     videoPoster: /media/private-colosseum-tour-poster.jpg
   - type: photo
+    photo: colosseum-upper-tier-view
+  - type: photo
     photo: colosseum-hero
 included:
   - A private guide, just for your group
   - A route planned around what you want to see
   - Availability checked by us before your card is charged
 cancellationPolicy: Your card is charged only when we confirm availability. Free cancellation up to 30 days before the start; 50% refunded up to 48 hours before; no refund after that, as the tickets are issued in your names.
+showcase:
+  when: "Any day, at the time you ask for"
+  points:
+    - "A guide for your group only"
+    - "A route planned around you"
+    - "You ask for the start time"
+    - "Card charged only once we confirm"
+  strip:
+    - title: "Private guide"
+      text: "Only your group, up to 10"
+    - title: "You choose the time"
+      text: "We book as close as we can"
+    - title: "Pay when confirmed"
+      text: "Card authorised, not charged"
+  compare: ["On foot, with a private guide", "The Colosseum, on to the Forum and Palatine"]
+  versus: [private-vatican-museums-tour]
+  story:
+    - title: "The stories behind the stones"
+      text: "How 50,000 Romans filled it, where the emperor sat and what happened below the arena floor."
+      photo: colosseum-upper-tier-view
+      alt: "The Colosseum arena and the walls of the underground, seen from above"
+    - title: "At your own pace"
+      text: "The visit can carry on into the Roman Forum and the Palatine Hill, at the pace that suits your group."
+      photo: colosseum-hero
+      alt: "The Colosseum in daylight"
 ---
 
 The Colosseum is the one sight nobody leaves Rome without, and the stories are what make it more than a ruin. On a private tour your guide is there for your group only: how 50,000 Romans filled it, where the emperor sat, what happened below the arena floor, and how it went from games to quarry to the symbol of the city.

@@ -48,6 +48,31 @@ included:
   - Aperitivo while you work
   - Your finished piece, collected in Rome or sent on to you
 cancellationPolicy: Refund if cancelled at least 24 hours before the start time.
+showcase:
+  when: "Saturday and Sunday, 11:00 and 16:00"
+  points:
+    - "Make any piece you like in clay"
+    - "A ceramist sits beside you"
+    - "Glazing, firing and aperitivo included"
+    - "Refund up to 24 hours before"
+  strip:
+    - title: "No experience needed"
+      text: "A ceramist sits with you"
+    - title: "Aperitivo included"
+      text: "And all materials"
+    - title: "Pay a deposit now"
+      text: "The rest on the day"
+  compare: ["The piece you decide, fired after the class", "Clay and coloured glazes"]
+  versus: [roman-mosaic-class, micromosaic-jewelry-class]
+  story:
+    - title: "You decide what to make"
+      text: "A mug with a tennis racket for a handle, a clog, a handbag, a plate covered in fruit. You bring the idea, the ceramist helps you build it."
+      photo: coccio-racket-mugs
+      alt: "Handmade mugs with tennis rackets for handles"
+    - title: "Fired after you leave"
+      text: "Your piece needs the kiln, so it is not ready the same day. Collect it if you are still in Rome, or have it sent on to you."
+      photo: coccio-clog-green
+      alt: "A glazed green ceramic clog held in one hand"
 ---
 
 San Lorenzo is the student quarter east of Termini — murals, cheap wine, workshops behind shutters — and on Via dei Volsci there is a yellow-walled studio where people spend an afternoon making things out of clay.

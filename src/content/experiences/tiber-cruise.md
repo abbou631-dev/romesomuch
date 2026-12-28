@@ -9,7 +9,7 @@ unit: group
 duration: 1
 durationLabel: 1h
 maxGuests: 6
-meetingPoint: Ponte Regina Margherita — The Boat by Gregory's
+meetingPoint: The dock at Ponte Regina Margherita, Rome
 meetingCoords: "41.9097280,12.4723682"
 images:
   - type: photo
@@ -23,17 +23,42 @@ images:
   - type: photo
     photo: cruise-skipper
 included:
-  - Private cruise aboard Stradivaria, up to 6 guests
+  - Private cruise, up to 6 guests
   - Expert skipper and English-speaking hostess
   - Direct vehicle access to the dock, by taxi or private car
   - Onboard assistance on request
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+showcase:
+  when: "Every day, 10:00 to 20:45"
+  points:
+    - "The whole boat for your group"
+    - "Skipper and hostess on board"
+    - "Taxis drive right up to the dock"
+    - "Refund up to 2 days before"
+  strip:
+    - title: "Up to 6 guests"
+      text: "Only your group on board"
+    - title: "Skipper and hostess"
+      text: "English-speaking"
+    - title: "Pay a deposit now"
+      text: "The rest on the day"
+  compare: ["On a private boat", "Ponte Sant'Angelo, Ponte Sisto, Isola Tiberina"]
+  versus: [rome-by-night-golf-cart-tour, vespa-tour]
+  story:
+    - title: "Rome from the river"
+      text: "From Ponte Regina Margherita past Ponte Sant'Angelo, Ponte Sisto and the Risorgimento bridges to Isola Tiberina, and back."
+      photo: cruise-saint-peters-sunset
+      alt: "St Peter's dome at sunset, seen from the boat"
+    - title: "Something to toast with"
+      text: "Add the Classic Italian Gourmet Basket for €50 when you book: cold cuts, artisanal cheeses and a chosen wine."
+      photo: cruise-champagne
+      alt: "An ice bucket and a glass on board, with Castel Sant'Angelo behind"
 ---
 
-Glide down the Tiber aboard Stradivaria, the only hand-carved private cruise boat of its kind in Rome, with a skipper who knows every bend of the river. An hour past the city's landmarks, with 2,779 years of history on both banks and the light doing the rest.
+Glide down the Tiber aboard the only hand-carved private cruise boat of its kind in Rome, with a skipper who knows every bend of the river. An hour past the city's landmarks, with 2,779 years of history on both banks and the light doing the rest.
 
-You can add the Classic Italian Gourmet Basket by The Boat by Gregory's (€50, choose it when you book) — cold cuts, artisanal cheeses and a chosen wine — and raise a glass as the sun goes down over the city.
+You can add the Classic Italian Gourmet Basket (€50, choose it when you book) — cold cuts, artisanal cheeses and a chosen wine — and raise a glass as the sun goes down over the city.
 
 The boat is yours: right for couples, for a group of friends, or for a family who wants to see Rome from a perspective almost nobody gets.
 
@@ -43,7 +68,7 @@ The route boards at Ponte Regina Margherita and runs past Ponte Sant'Angelo, Pon
 
 ### Where does the Tiber cruise start?
 
-At Ponte Regina Margherita, at The Boat by Gregory's dock. Taxis and private cars can drive right up to it.
+At the dock at Ponte Regina Margherita. Taxis and private cars can drive right up to it.
 
 ### How many people fit on the boat?
 

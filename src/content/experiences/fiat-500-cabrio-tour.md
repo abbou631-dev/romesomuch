@@ -38,6 +38,31 @@ included:
   - Pickup and drop-off at your location, on request
 cancellationPolicy: Refund if cancelled at least 2 days before the event.
 liveBooking: true
+showcase:
+  when: "Every day at 10:00, 14:00 and 18:00"
+  points:
+    - "A local guide drives, you enjoy the view"
+    - "Up to 3 guests per car"
+    - "Pickup on request"
+    - "Refund up to 2 days before"
+  strip:
+    - title: "No licence needed"
+      text: "Your guide drives"
+    - title: "Up to 3 guests per car"
+      text: "Two cars for groups of 6"
+    - title: "Pay a deposit now"
+      text: "The rest on the day"
+  compare: ["In an open-top classic Fiat 500", "Colosseum, St Peter's Square, Pantheon"]
+  versus: [vespa-tour, vespa-sidecar-tour]
+  story:
+    - title: "Roof down, Rome above"
+      text: "Colosseum, Castel Sant'Angelo, St Peter's Square and Fontana dell'Acqua Paola, ending at the Pantheon."
+      photo: fiat500-colosseum-road
+      alt: "The road to the Colosseum seen from the Fiat 500"
+    - title: "Your own car"
+      text: "Each Fiat 500 takes up to three guests, with a driver who is also your guide. Up to six of you travel in two cars."
+      photo: fiat500-wave
+      alt: "A guest sitting in a blue open-top Fiat 500"
 ---
 
 Climb into a classic open-top Fiat 500 and see Rome the way Italians have loved it for decades. Your local guide drives, so you sit back with the sky above you while the city goes by.

@@ -6,12 +6,17 @@ type Picture =
   | { video: string; videoPoster?: string | null }
   | { poster: string; tone: "ink" | "blue" | "sun" };
 
-interface Props { images: Picture[]; title: string }
-const { images, title } = Astro.props;
+interface Props {
+  images: Picture[];
+  title: string;
+  /** Phones swipe through every picture, one at a time, over a progress line. */
+  slides?: boolean;
+}
+const { images, title, slides = false } = Astro.props;
 
 // Every tile is 9:16, the shape the media was shot in. Four fit the band on desktop,
 // one fills it on a phone; the rest live in the lightbox behind the counter button.
-const tiles = images.slice(0, 4);
+const tiles = slides ? images : images.slice(0, 4);
 const lead = images[0];
 const leadIsClip = lead && "video" in lead;
 const photos = images.filter((i) => "photo" in i).length;
@@ -37,6 +42,7 @@ const label = [photos && `${photos} photo${photos > 1 ? "s" : ""}`, clips && `${
           </button>
         ))}
       </div>
+      {slides && tiles.length > 1 && <div class="slide-line" aria-hidden="true"><i style={`width:${100 / tiles.length}%`}></i></div>}
       <div class="mosaic-actions">
         {leadIsClip && (
           <button class="sound" id="soundBtn" type="button" aria-pressed="false" aria-label="Turn sound on">
@@ -70,6 +76,8 @@ const label = [photos && `${photos} photo${photos > 1 ? "s" : ""}`, clips && `${
   const count = document.getElementById("lbCount");
   const source = document.getElementById("lbSource");
   if (lb && stage && count && source) {
+    // Out of the page's columns: a sticky one would trap it under the header.
+    document.body.append(lb);
     const items = Array.from(source.children) as HTMLElement[];
     let at = 0;
 
@@ -94,6 +102,15 @@ const label = [photos && `${photos} photo${photos > 1 ? "s" : ""}`, clips && `${
     document.querySelectorAll<HTMLElement>(".mosaic .tile, .mosaic-actions .seeall").forEach((btn) => {
       btn.addEventListener("click", () => open(Number(btn.dataset.i ?? 0)));
     });
+
+    // The progress line under the slides follows the swipe.
+    const strip = document.querySelector<HTMLElement>(".mosaic");
+    const line = document.querySelector<HTMLElement>(".slide-line i");
+    if (strip && line) {
+      strip.addEventListener("scroll", () => {
+        line.style.transform = `translateX(${(strip.scrollLeft / strip.clientWidth) * 100}%)`;
+      }, { passive: true });
+    }
 
     // The lead clip runs muted on load; this is the only way to hear it in place.
     const sound = document.getElementById("soundBtn");

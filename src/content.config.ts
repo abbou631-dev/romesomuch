@@ -31,6 +31,8 @@ const experiences = defineCollection({
     duration: z.number().positive(),
     durationLabel: z.string(),
     maxGuests: z.number().int().positive().nullable().default(null),
+    // Youngest age allowed; without it the booking box says "all ages".
+    minAge: z.number().int().positive().nullable().default(null),
     languages: z.string().nullable().default(null),
     meetingPoint: z.string().nullable().default(null),
     // Coordinates of the meeting point, "lat,lon". Absent where the experience has
@@ -51,19 +53,32 @@ const experiences = defineCollection({
     // Tours we arrange ourselves: no online payment, the page takes a request
     // (date, guests, WhatsApp) and the price is given when we answer.
     requestOnly: z.boolean().default(false),
-    // The partner who runs the experience, with its own public rating, shown
-    // as a linked line under "What guests say". Copied by hand from the
-    // partner's page (checked = the day it was read): figures only, never
-    // review texts, and never in the page's structured data, where Google
-    // allows only reviews collected by the site itself.
+    // The public rating of the studio that runs the experience, copied by hand
+    // (checked = the day it was read). The provider is never named on the site.
+    // Never in the page's structured data, where Google allows only reviews
+    // collected by the site itself. reviews: the key of its guests' reviews in
+    // src/data/partner-reviews.json.
     partnerRating: z.object({
-      name: z.string(),
+      reviews: z.string(),
       site: z.string(),
       rating: z.number().min(1).max(5),
       count: z.number().int().positive(),
-      url: z.string().url(),
       checked: day,
     }).nullable().default(null),
+    // The texts of the product page (components/ExperienceShowcase.astro). when
+    // also fills the comparison table.
+    showcase: z.object({
+      when: z.string(),
+      points: z.array(z.string()).min(1).max(5),
+      // Three promises in the band under the gallery, after length and days.
+      strip: z.array(z.object({ title: z.string(), text: z.string() })).length(3),
+      // First two rows of the comparison: what you make and work with in a
+      // class, how you travel and what you see on a tour.
+      compare: z.tuple([z.string(), z.string()]),
+      // The experiences it is compared with, by file name.
+      versus: z.array(z.string()).max(2),
+      story: z.array(z.object({ title: z.string(), text: z.string(), photo: z.string(), alt: z.string() })).min(1),
+    }),
   }).refine((d) => d.golfCart !== null || d.requestOnly || d.price !== null, {
     message: "price is required unless golfCart or requestOnly is set",
     path: ["price"],
