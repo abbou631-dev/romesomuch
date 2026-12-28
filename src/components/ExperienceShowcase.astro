@@ -172,8 +172,9 @@ const rows = [
   .sx-cmp { width: 100%; border-collapse: collapse; font-size: 15px; }
   .sx-cmp th, .sx-cmp td { padding: 14px 18px; text-align: left; vertical-align: top; }
   .sx-cmp tbody tr { border-top: 1px solid var(--hair); }
-  .sx-cmp thead th { font: 400 20px/1.05 var(--disp); text-transform: uppercase; }
-  .sx-cmp thead a { text-decoration: none; }
+  .sx-cmp thead th { font: 400 20px/1.45 var(--disp); text-transform: uppercase; }
+  /* Lines set wide enough apart that the underline of one never touches the next. */
+  .sx-cmp thead a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
   .sx-cmp tbody th { padding-left: 0; color: var(--muted); font-weight: 600; width: 20%; }
   .sx-cmp tr > :nth-child(2) { background: var(--ink); color: var(--paper); width: 40%; }
   .sx-cmp thead tr > :nth-child(2) { border-radius: var(--r-md) var(--r-md) 0 0; }
