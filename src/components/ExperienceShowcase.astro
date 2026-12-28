@@ -51,7 +51,7 @@ const rows = [
       )}
       <h1>{d.title}</h1>
       <p class="sx-blurb">{d.blurb}</p>
-      <ul class="sx-checks">{show.points.map((p) => <li>{p}</li>)}</ul>
+      <ul class="sx-checks">{show.points.map((p) => <li>{p}</li>)}{d.languages && <li>Languages: {d.languages}</li>}</ul>
       <BookingPanel exp={exp} />
     </div>
   </div>
@@ -124,6 +124,8 @@ const rows = [
   .sx-rate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; font-size: 14px; }
   .sx-rate span { color: var(--yellow-deep); letter-spacing: 1px; }
   .sx-rate u { text-underline-offset: 3px; }
+  /* "See the calendar" stops below the sticky header. */
+  .sx-buy :global(.book) { scroll-margin-top: calc(var(--header-h) + 16px); }
   .sx-blurb { margin: 12px 0 14px; font-size: 16px; color: var(--ink-2); }
   .sx-checks { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 7px; }
   .sx-checks li { position: relative; padding-left: 27px; }
@@ -193,6 +195,8 @@ const rows = [
   @media (max-width: 960px) {
     .sx-top { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 28px; }
     .sx-media { position: static; }
+    /* Without the stars line the title would sit right under the pictures. */
+    .sx-buy h1:first-child { margin-top: 14px; }
     .sx-strip ul { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 800px) {
