@@ -39,6 +39,7 @@ const { slug, title, maxGuests = null } = Astro.props;
         </div>
         <div class="rq-grid" role="grid"></div>
       </div>
+      <div class="rq-near" data-near aria-live="polite" hidden></div>
     </section>
 
     <section class="rq-sec" data-times hidden>
@@ -229,6 +230,18 @@ const { slug, title, maxGuests = null } = Astro.props;
       (window as any).rsmTrack?.(key, { value: 0, currency: "EUR" });
     };
 
+    // Which days and times visitors want, closed days included: an anonymous
+    // count for the owner (server/tour-interest.js), once per page for each.
+    const wanted = new Set<string>();
+    const want = (date: string, time = "") => {
+      const key = `${date} ${time}`;
+      if (wanted.has(key)) return;
+      wanted.add(key);
+      let visit = "";
+      try { visit = sessionStorage.getItem("rsm-visit") ?? ""; } catch { /* storage blocked */ }
+      api("interest", { tour: slug, date, time, guests: state.guests, visit }).catch(() => { /* never in the guest's way */ });
+    };
+
     const showErr = (m = "") => { err.textContent = m; err.hidden = !m; };
     const api = async (path: string, body?: unknown) => {
       const r = await fetch(`/api/tours/${path}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
@@ -292,6 +305,52 @@ const { slug, title, maxGuests = null } = Astro.props;
       return verify() ? "paid online once we confirm availability" : allOnline() ? "paid online" : `${state.tour?.depositTiers ? "deposit" : `${state.tour?.depositPct}% deposit`} online, the rest on the day`;
     }
 
+    const isOpen = (days: Record<string, Slot[]>, key: string) => (days[key] ?? []).some((s) => s.left >= need());
+
+    function pick(key: string) {
+      state.date = key;
+      state.time = state.tour?.freeTime && pref.value.trim().length >= 2 ? pref.value.trim() : "";
+      hidePay(); hideNear(); calendar(); times();
+      step("DateChosen"); want(key);
+    }
+
+    // A closed day: say so and offer the nearest open dates, looking one month
+    // back and up to three ahead. A later tap, or another month, wins.
+    const near = $("[data-near]");
+    let nearSeq = 0;
+    const hideNear = () => { nearSeq++; near.hidden = true; near.replaceChildren(); };
+    async function offerNear(key: string) {
+      hideNear();
+      const my = nearSeq;
+      const found: string[] = [];
+      const line = document.createElement("p");
+      line.textContent = `${nice(key)} is not available${state.days[key] ? " for your group" : ""}.`;
+      near.append(line);
+      near.hidden = false;
+      const [y, m] = key.split("-").map(Number);
+      const months = [0, 1, -1, 2, 3].map((n) => ym(new Date(y, m - 1 + n, 1))).filter((x) => x >= ym(today) && (!state.last || x <= state.last));
+      for (const [i, month] of months.entries()) {
+        const days = month === ym(state.month) ? state.days
+          : await api(`availability?tour=${encodeURIComponent(slug)}&month=${month}`).then((r) => r.days, () => ({}));
+        if (my !== nearSeq) return;
+        found.push(...Object.keys(days).filter((d) => isOpen(days, d)));
+        // This month and the ones beside it first; further only if still empty.
+        if (i >= 2 && found.length) break;
+      }
+      const gap = (d: string) => Math.abs(Date.parse(d) - Date.parse(key));
+      const best = found.sort((a, b) => gap(a) - gap(b)).slice(0, 3).sort();
+      if (!best.length) { line.textContent += " Please try another month."; return; }
+      line.textContent += " Nearest open dates:";
+      const row = document.createElement("div");
+      row.className = "rq-slots";
+      row.append(...best.map((d) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.near = d; b.textContent = nice(d);
+        return b;
+      }));
+      near.append(row);
+    }
+
     function calendar() {
       const m = state.month;
       $(".rq-hd b").textContent = m.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
@@ -303,9 +362,12 @@ const { slug, title, maxGuests = null } = Astro.props;
       const cells = Array.from({ length: lead }, () => "<span></span>");
       for (let d = 1; d <= count; d++) {
         const key = iso(new Date(m.getFullYear(), m.getMonth(), d));
-        const open = (state.days[key] ?? []).some((s) => s.left >= need());
-        const cls = [key === state.date && "on", key === iso(today) && "today"].filter(Boolean).join(" ");
-        cells.push(`<button type="button" data-d="${key}"${open ? "" : " disabled"}${cls ? ` class="${cls}"` : ""} aria-label="${nice(key)}">${d}</button>`);
+        const open = isOpen(state.days, key);
+        // A closed day still to come looks unavailable but answers a tap with
+        // the nearest open dates; a past one is simply off.
+        const shut = !open && Boolean(state.tour) && key >= iso(today);
+        const cls = [key === state.date && "on", key === iso(today) && "today", shut && "shut"].filter(Boolean).join(" ");
+        cells.push(`<button type="button" data-d="${key}"${open || shut ? "" : " disabled"}${cls ? ` class="${cls}"` : ""} aria-label="${nice(key)}${shut ? ", not available" : ""}">${d}</button>`);
       }
       grid.innerHTML = heads.concat(cells).join("");
     }
@@ -385,12 +447,23 @@ const { slug, title, maxGuests = null } = Astro.props;
       if (!b || b.disabled || !root.contains(b)) return;
       const d = b.dataset;
       if (d.g) {
-        state.guests = Math.min(cap(), Math.max(1, state.guests + Number(d.g))); hidePay(); calendar(); times();
+        state.guests = Math.min(cap(), Math.max(1, state.guests + Number(d.g))); hidePay(); hideNear(); calendar(); times();
         const out = $("output"); out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump");
       }
-      else if (d.m) { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + Number(d.m), 1); load(); return; }
-      else if (d.d) { state.date = d.d; state.time = state.tour?.freeTime && pref.value.trim().length >= 2 ? pref.value.trim() : ""; hidePay(); calendar(); times(); step("DateChosen"); }
-      else if (d.t) { state.time = d.t; hidePay(); times(); }
+      else if (d.m) { state.month = new Date(state.month.getFullYear(), state.month.getMonth() + Number(d.m), 1); hideNear(); load(); return; }
+      else if (d.d && isOpen(state.days, d.d)) pick(d.d);
+      else if (d.d) { want(d.d); offerNear(d.d); return; }
+      else if (d.near) {
+        const key = d.near;
+        if (key.startsWith(ym(state.month))) pick(key);
+        else {
+          state.month = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+          hideNear();
+          load().then(() => { if (key.startsWith(ym(state.month)) && isOpen(state.days, key)) { pick(key); sync(); } });
+          return;
+        }
+      }
+      else if (d.t) { state.time = d.t; hidePay(); times(); want(state.date, d.t); }
       else if ("apply" in d) { applyPromo(); return; }
       else if ("giftapply" in d) { applyGift(); return; }
       else if (d.wa) {
