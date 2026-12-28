@@ -227,7 +227,7 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
     const step = (key: string) => {
       if (reached.has(key)) return;
       reached.add(key);
-      (window as any).rsmTrack?.(key, { value: 0, currency: "EUR" });
+      (window as any).rsmTrack?.(key, { content_type: "product", content_ids: [slug], value: 0, currency: "EUR" });
     };
 
     // Which days and times visitors want, closed days included: an anonymous

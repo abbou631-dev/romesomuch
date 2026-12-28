@@ -85,12 +85,13 @@ import { metaPixelId, googleAds } from "../lib/site";
       document.head.append(tag);
     };
 
-    // Booking steps go to Google Ads only; Meta gets its own standard events.
-    const GOOGLE_ONLY = ["DateChosen", "PaymentStep"];
+    // Booking steps reach Meta under its standard names, so a Sales campaign
+    // can optimise for people who get as far as paying (InitiateCheckout).
+    const META_NAME = { DateChosen: "AddToCart", PaymentStep: "InitiateCheckout" };
     // opts carries Meta's eventID, so the server's copy of a booking
     // (Conversions API, server/meta-capi.js) is counted once, not twice.
     const send = (name, params, opts) => {
-      if (!GOOGLE_ONLY.includes(name)) window.fbq("track", name, params, opts);
+      window.fbq("track", META_NAME[name] ?? name, params, opts);
       if (googleAds[name]) {
         window.gtag("event", "conversion", {
           send_to: googleAds[name],
