@@ -4,17 +4,26 @@ import { metaPixelId, googleAds } from "../lib/site";
 {/* Nothing about advertising loads until someone says yes. The banner is the gate,
     and it renders for everyone: the script below hides it again if a choice is
     already stored, which costs one frame and keeps the page cacheable. */}
-<div class="cbar" id="cbar" hidden>
+<div class="cbar" id="cbar" role="region" aria-label="Cookie choices" hidden>
   <div class="cbar-in">
-    <p>
-      We use cookies to run the booking calendar, and, only if you allow it, to
-      advertise this site on Facebook and Instagram and to measure our adverts
-      there and on Google.
-      <a href="/legal/cookies/">Cookie policy</a>
-    </p>
+    {/* Refusing takes one click, in plain sight: the consent rules ask for it. */}
+    <button class="cbar-x" type="button" data-consent="no">Continue without accepting <span aria-hidden="true">✕</span></button>
+    <div class="cbar-txt">
+      <p>
+        <b>Help more people find the real Rome.</b>
+        With your OK, cookies let us advertise on Facebook and Instagram and see
+        which adverts work, there and on Google. Booking works either way.
+        <a href="/legal/cookies/">Cookie policy</a>
+      </p>
+      {/* Off until someone turns them on: a switch already on is not consent. */}
+      <div class="cbar-opts" id="cbar-opts" hidden>
+        <label><input type="checkbox" role="switch" data-ads="meta" /><span><b>Meta</b> Adverts on Facebook and Instagram, and which ones work</span></label>
+        <label><input type="checkbox" role="switch" data-ads="google" /><span><b>Google</b> Which Google adverts lead to a booking</span></label>
+      </div>
+    </div>
     <div class="cbar-act">
-      <button class="btn ghost" type="button" data-consent="no">Decline</button>
-      <button class="btn" type="button" data-consent="yes">Accept</button>
+      <button class="btn ghost" type="button" data-choose aria-expanded="false" aria-controls="cbar-opts">Choose cookies</button>
+      <button class="btn" type="button" data-consent="yes">Accept all</button>
     </div>
   </div>
 </div>
@@ -23,6 +32,7 @@ import { metaPixelId, googleAds } from "../lib/site";
   (() => {
     // The first key covered Meta only. Google was added later, so an old "yes"
     // is asked again; an old "no" still stands.
+    // Stored: "yes" (both), "no", or the one partner allowed, "meta" or "google".
     const KEY = "rsm-consent-2";
     const OLD_KEY = "rsm-consent";
     const bar = document.getElementById("cbar");
@@ -44,7 +54,8 @@ import { metaPixelId, googleAds } from "../lib/site";
       }
     };
 
-    let granted = false;
+    const allowed = { meta: false, google: false };
+    let metaReady = false;
     // Events raised before a choice is made wait here. They are sent only if the
     // visitor accepts while still on this page, and discarded otherwise: nothing
     // survives a page load unsent.
@@ -67,7 +78,12 @@ import { metaPixelId, googleAds } from "../lib/site";
     // Google Ads, for counting bookings that came from an advert. No remarketing,
     // so ad personalisation stays denied.
     const loadGoogle = () => {
-      if (!googleAds.Purchase || window.gtag) return;
+      if (!googleAds.Purchase) return;
+      if (window.gtag) {
+        // Loaded earlier on this page, then refused: only the permission changes.
+        window.gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted" });
+        return;
+      }
       window.dataLayer = window.dataLayer || [];
       window.gtag = function () { window.dataLayer.push(arguments); };
       window.gtag("consent", "default", {
@@ -91,8 +107,8 @@ import { metaPixelId, googleAds } from "../lib/site";
     // opts carries Meta's eventID, so the server's copy of a booking
     // (Conversions API, server/meta-capi.js) is counted once, not twice.
     const send = (name, params, opts) => {
-      window.fbq("track", META_NAME[name] ?? name, params, opts);
-      if (googleAds[name]) {
+      if (allowed.meta) window.fbq("track", META_NAME[name] ?? name, params, opts);
+      if (allowed.google && window.gtag && googleAds[name]) {
         window.gtag("event", "conversion", {
           send_to: googleAds[name],
           value: params.value,
@@ -102,15 +118,25 @@ import { metaPixelId, googleAds } from "../lib/site";
       }
     };
 
-    const start = () => {
-      if (!pixelId) return;
+    const startMeta = () => {
       loadPixel();
-      loadGoogle();
+      window.fbq("consent", "grant");
+      if (metaReady) return;
+      metaReady = true;
       // Advanced matching goes in at init, so it applies to every later event.
       if (identity) window.fbq("init", pixelId, identity);
       else window.fbq("init", pixelId);
       window.fbq("track", "PageView");
-      granted = true;
+    };
+
+    // Applies a choice, on load or when it changes on the page.
+    const apply = (value) => {
+      allowed.meta = Boolean(pixelId) && (value === "yes" || value === "meta");
+      allowed.google = value === "yes" || value === "google";
+      if (allowed.meta) startMeta();
+      else window.fbq?.("consent", "revoke");
+      if (allowed.google) loadGoogle();
+      else window.gtag?.("consent", "update", { ad_storage: "denied", ad_user_data: "denied" });
       pending.forEach(([name, params, opts]) => send(name, params, opts));
       pending = [];
     };
@@ -128,15 +154,14 @@ import { metaPixelId, googleAds } from "../lib/site";
 
     // What the rest of the site calls. Both are silent without consent.
     window.rsmTrack = (name, params, opts) => {
-      if (!pixelId) return;
-      if (granted) send(name, params, opts);
+      if (allowed.meta || allowed.google) send(name, params, opts);
       else pending.push([name, params, opts]);
     };
 
     // What the booking box sends with a booking so the server can report it
-    // to Meta too: nothing unless the visitor accepted advertising cookies.
+    // to Meta too: nothing unless the visitor allowed Meta.
     window.rsmAds = () => {
-      if (!granted) return null;
+      if (!allowed.meta) return null;
       const cookie = (k) => document.cookie.match(new RegExp(`(?:^|; )${k}=([^;]*)`))?.[1] ?? "";
       return { fbp: cookie("_fbp"), fbc: cookie("_fbc") };
     };
@@ -155,7 +180,7 @@ import { metaPixelId, googleAds } from "../lib/site";
       if (!Object.keys(next).length) return;
       identity = { ...(identity ?? {}), ...next };
       // Someone who has already consented gets the details attached from now on.
-      if (granted) window.fbq("init", pixelId, identity);
+      if (allowed.meta) window.fbq("init", pixelId, identity);
     };
 
     // Whatever the page reported while only the stubs existed.
@@ -168,28 +193,44 @@ import { metaPixelId, googleAds } from "../lib/site";
       });
     };
 
+    const opts = document.getElementById("cbar-opts");
+    const choose = bar.querySelector("[data-choose]");
+    const switches = [...bar.querySelectorAll("[data-ads]")];
+    const panel = (open) => {
+      opts.hidden = !open;
+      choose.textContent = open ? "Save choices" : "Choose cookies";
+      choose.setAttribute("aria-expanded", String(open));
+    };
+    // Reopened from the footer, the switches show the choice in force.
     const show = () => {
+      switches.forEach((s) => { s.checked = allowed[s.dataset.ads]; });
+      panel(false);
       bar.hidden = false;
     };
     const decide = (value) => {
       write(value);
       bar.hidden = true;
-      if (value === "yes") start();
-      else {
-        granted = false;
-        pending = [];
-        window.gtag?.("consent", "update", { ad_storage: "denied", ad_user_data: "denied" });
-      }
+      apply(value);
     };
 
     const stored = read();
-    if (stored === "yes") start();
+    if (["yes", "meta", "google"].includes(stored)) apply(stored);
     else if (stored !== "no") show();
-    // After start(), so an accepted visitor's queued events go straight out.
+    // After apply(), so an accepted visitor's queued events go straight out.
     drain();
 
     bar.querySelectorAll("[data-consent]").forEach((button) => {
       button.addEventListener("click", () => decide(button.dataset.consent));
+    });
+
+    choose.addEventListener("click", () => {
+      if (opts.hidden) {
+        panel(true);
+        switches[0].focus();
+        return;
+      }
+      const on = switches.filter((s) => s.checked).map((s) => s.dataset.ads);
+      decide(on.length === 2 ? "yes" : on[0] ?? "no");
     });
 
     // Withdrawing has to be as easy as giving, so the footer link reopens this.
