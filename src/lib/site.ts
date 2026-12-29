@@ -46,12 +46,15 @@ export const hasLiveCalendar = (d: { liveBooking?: boolean }) => Boolean(d.liveB
 
 // Country codes for the phone fields on the booking boxes, most frequent visitors first.
 export const phoneCodes: [string, string][] = [
-  ["+1", "US/CA"], ["+44", "UK"], ["+39", "IT"], ["+61", "AU"], ["+353", "IE"], ["+49", "DE"], ["+33", "FR"],
+  ["+1", "US/CA"], ["+44", "GB"], ["+39", "IT"], ["+61", "AU"], ["+353", "IE"], ["+49", "DE"], ["+33", "FR"],
   ["+34", "ES"], ["+31", "NL"], ["+41", "CH"], ["+43", "AT"], ["+32", "BE"], ["+351", "PT"], ["+46", "SE"],
   ["+47", "NO"], ["+45", "DK"], ["+48", "PL"], ["+55", "BR"], ["+52", "MX"], ["+54", "AR"], ["+57", "CO"],
   ["+64", "NZ"], ["+27", "ZA"], ["+971", "AE"], ["+972", "IL"], ["+91", "IN"], ["+65", "SG"], ["+81", "JP"],
   ["+82", "KR"], ["+86", "CN"],
 ];
+// "US/CA" as flag emoji. Windows has no flag glyphs and shows the letters instead.
+export const flags = (regions: string) =>
+  regions.replace("/", "").replace(/[A-Z]/g, (l) => String.fromCodePoint(0x1f1e6 + l.charCodeAt(0) - 65));
 
 export const categoryName = (slug: string) =>
   categories.find((c) => c.slug === slug)?.name ?? slug;

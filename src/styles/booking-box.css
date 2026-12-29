@@ -79,6 +79,14 @@
 .rq-promo input{text-transform:uppercase;letter-spacing:.08em}
 .rq-promo button{font:700 14px var(--body);padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
 .rq-promo button:hover{background:var(--ink);color:#fff}
+/* Secondary fields: the source question on one line, the optional fields
+   behind small buttons that open them. */
+.rq-inline{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px}
+.rq-inline label{text-align:left;line-height:1.5}
+.rq-inline select{min-height:44px;padding:8px 10px}
+.rq-more{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px}
+.rq-more button{min-height:44px;padding:0 2px;border:0;background:none;font:600 13px var(--body);color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--rq-edge);cursor:pointer}
+.rq-more button:hover{text-decoration-color:currentColor}
 .rq-hint.ok{color:#1f7a3f;font-weight:600}
 .rq-disc{font-size:13px;color:var(--rq-muted);margin:10px 0 -6px}
 

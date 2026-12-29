@@ -7,7 +7,7 @@
  * (kind "tour"), which emails it to us. We answer on WhatsApp.
  */
 import "../styles/booking-box.css";
-import { phoneCodes } from "../lib/site";
+import { flags, phoneCodes } from "../lib/site";
 
 interface Props { experience: string; maxGuests?: number | null }
 const { experience, maxGuests = null } = Astro.props;
@@ -65,7 +65,7 @@ const codes = phoneCodes;
       <div class="rq-field">
         <label for="rqTel">WhatsApp <em>· best way to reach you</em></label>
         <div class="rq-tel">
-          <select id="rqCc" aria-label="Country code">{codes.map(([c, n]) => <option value={c}>{c} {n}</option>)}</select>
+          <select id="rqCc" aria-label="Country code">{codes.map(([c, n]) => <option value={c} data-region={n}>{flags(n)} {c}</option>)}</select>
           <input id="rqTel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" />
         </div>
       </div>
@@ -117,7 +117,7 @@ const codes = phoneCodes;
     // Guess the visitor's country code from the browser language, for convenience only.
     try {
       const region = (navigator.language.split("-")[1] || "").toUpperCase();
-      const match = Array.from(cc.options).find((o) => o.text.includes(region) && region);
+      const match = Array.from(cc.options).find((o) => region && o.dataset.region!.split("/").includes(region));
       if (match) cc.value = match.value;
     } catch { /* keeps +1 */ }
 

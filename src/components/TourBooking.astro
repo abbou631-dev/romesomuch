@@ -8,7 +8,7 @@
  * Prices, deposit share, times and seats come from the CRM's Tour section.
  */
 import "../styles/booking-box.css";
-import { phoneCodes } from "../lib/site";
+import { flags, phoneCodes } from "../lib/site";
 
 interface Props { slug: string; title: string; maxGuests?: number | null; minAge?: number | null }
 const { slug, title, maxGuests = null, minAge = null } = Astro.props;
@@ -59,7 +59,7 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
       <div class="rq-field">
         <label for={`tbTel-${slug}`}>Mobile number</label>
         <div class="rq-tel">
-          <select data-cc aria-label="Country code">{phoneCodes.map(([c, n]) => <option value={c}>{c} {n}</option>)}</select>
+          <select data-cc aria-label="Country code">{phoneCodes.map(([c, n]) => <option value={c} data-region={n}>{flags(n)} {c}</option>)}</select>
           <input id={`tbTel-${slug}`} data-tel type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" />
         </div>
       </div>
@@ -70,7 +70,7 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
           <button type="button" role="radio" aria-checked="false" data-wa="0">No</button>
         </div>
       </div>
-      <div class="rq-field">
+      <div class="rq-field rq-inline">
         <label for={`tbSrc-${slug}`}>How did you hear about us?</label>
         <select id={`tbSrc-${slug}`} data-src>
           <option value="">Choose one</option>
@@ -86,8 +86,13 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
         <label for={`tbPart-${slug}`}>Name, surname and date of birth of every participant, as on the passport</label>
         <textarea id={`tbPart-${slug}`} data-part rows="3" placeholder="Anna Rossi, 12/03/1990"></textarea>
       </div>
-      <div class="rq-field"><label for={`tbNote-${slug}`}>Notes (optional)</label><textarea id={`tbNote-${slug}`} data-note rows="2" placeholder="Allergies, children, occasions"></textarea></div>
-      <div class="rq-field">
+      <div class="rq-more" data-more>
+        <button type="button" data-open="note">+ Allergies or notes</button>
+        <button type="button" data-open="promo">+ Promo code</button>
+        <button type="button" data-open="gift">+ Gift card</button>
+      </div>
+      <div class="rq-field" data-opt="note" hidden><label for={`tbNote-${slug}`}>Notes <em>· optional</em></label><textarea id={`tbNote-${slug}`} data-note rows="2" placeholder="Allergies, children, occasions"></textarea></div>
+      <div class="rq-field" data-opt="promo" hidden>
         <label for={`tbPromo-${slug}`}>Promo code <em>· optional</em></label>
         <div class="rq-promo">
           <input id={`tbPromo-${slug}`} data-promo autocomplete="off" autocapitalize="characters" spellcheck="false" />
@@ -95,7 +100,7 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
         </div>
         <p class="rq-hint" data-promonote aria-live="polite"></p>
       </div>
-      <div class="rq-field">
+      <div class="rq-field" data-opt="gift" hidden>
         <label for={`tbGift-${slug}`}>Gift card <em>· optional</em></label>
         <div class="rq-promo">
           <input id={`tbGift-${slug}`} data-gift autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GIFT-XXXX-XXXX" />
@@ -218,7 +223,7 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
 
     try {
       const region = (navigator.language.split("-")[1] || "").toUpperCase();
-      const match = Array.from((cc as unknown as HTMLSelectElement).options).find((o) => region && o.text.includes(region));
+      const match = Array.from((cc as unknown as HTMLSelectElement).options).find((o) => region && o.dataset.region!.split("/").includes(region));
       if (match) cc.value = match.value;
     } catch { /* keeps +1 */ }
 
@@ -464,6 +469,14 @@ const { slug, title, maxGuests = null, minAge = null } = Astro.props;
         }
       }
       else if (d.t) { state.time = d.t; hidePay(); times(); want(state.date, d.t); }
+      else if (d.open) {
+        // An optional field replaces its small button and takes the focus.
+        const box = $(`[data-opt="${d.open}"]`);
+        box.hidden = false; b.hidden = true;
+        $("[data-more]").hidden = !root.querySelector("[data-open]:not([hidden])");
+        box.querySelector<HTMLElement>("input,textarea")!.focus();
+        return;
+      }
       else if ("apply" in d) { applyPromo(); return; }
       else if ("giftapply" in d) { applyGift(); return; }
       else if (d.wa) {
