@@ -89,7 +89,7 @@
     "privacy": {
       "t": "Privacy Policy",
       "l": "What personal data we collect when you book, why, and how long we keep it.",
-      "u": "Last updated: 24 December 2026",
+      "u": "Last updated: 30 December 2026",
       "s": [
         [
           "Data controller",
@@ -108,6 +108,10 @@
           "The people who need it to deliver your experience: the guide, chef or driver assigned to you, the ticket office of the site you visit (participants' names and dates of birth, for named tickets), our booking system provider, our payment provider, and our accountant. If, and only if, you accept advertising cookies, Meta Platforms Ireland also receives the fact that your browser visited this site, which is what lets us advertise to you again, and, if you book, the value and reference of the booking with your email, phone and name in hashed form, which is what lets us measure our adverts there, and Google Ireland Limited receives your visit, the booking steps you reach, and the value and reference of a booking, which is what lets us measure our adverts; each handles that data under its own policy, and transfers outside the European Union rely on its standard contractual clauses. We never sell your data, and we share it with nobody else for their own marketing."
         ],
         [
+          "Visitor statistics",
+          "We count visits with Cloudflare Web Analytics, to know how many people read the site, which pages they open, which site or app they come from, and in which country, and to see how fast the pages load (legitimate interest). It sets no cookies, stores nothing on your device and builds no profile of you. Cloudflare, which also hosts this site, receives your IP address with the request, as any website does, and states that it discards it and does not store it with the statistics."
+        ],
+        [
           "How long we keep it",
           "Booking records for 10 years, as tax law requires. Enquiries that do not become bookings for 24 months. Consent-based emails until you unsubscribe."
         ],
@@ -120,7 +124,7 @@
     "cookies": {
       "t": "Cookie Policy",
       "l": "Which cookies this site sets, what they do, and how to refuse them.",
-      "u": "Last updated: 21 September 2026",
+      "u": "Last updated: 30 December 2026",
       "s": [
         [
           "What cookies are",
@@ -133,6 +137,10 @@
         [
           "Advertising cookies",
           "Set only if you accept them. We use the Meta Pixel, which tells Meta that your browser visited this site so that we can show you our experiences again on Facebook and Instagram, and so that we can see how many people who saw an advert went on to book. We also use the Google Ads tag, which tells Google when a visit that began with one of our adverts reaches a booking step (choosing a date, opening the payment form) or ends in a booking; we do not use it to show you personalised adverts. Refusing them costs you nothing: every part of this site, the booking calendar included, works exactly the same."
+        ],
+        [
+          "Statistics without cookies",
+          "We count visits with Cloudflare Web Analytics, which sets no cookies and stores nothing on your device, so the banner does not ask about it. The Privacy Policy says what it records."
         ],
         [
           "Third-party cookies",
