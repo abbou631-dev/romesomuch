@@ -1,7 +1,7 @@
 // The monthly recap email: each venue's numbers for a month, written for the
 // people who follow it. The CRM shows a preview and sends only when the
 // agency presses the button, one client per request.
-import { addMonths } from "./common.js";
+import { addMonths, today } from "./common.js";
 import { mail } from "./access.js";
 import { platformViews, withFacebook } from "./crossposts.js";
 
@@ -82,6 +82,8 @@ export function reportText(r, origin, name) {
     ...(r.end_date ? [`Il tuo pacchetto termina a ${monthName(r.end_date.slice(0, 7))}.`, ""] : []),
     `Metriche complete qui: ${origin}/area-clienti/`,
     "",
+    // Only on the recaps sent on New Year's Day 2027.
+    ...(today() === "2027-01-01" ? ["Ti auguriamo un buon inizio del 2027!", ""] : []),
     "A presto,",
     "RomeSoMuch",
   ];
